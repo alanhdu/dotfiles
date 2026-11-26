@@ -207,6 +207,8 @@ progress:
 - Assume valid inputs in internal APIs and let operations fail naturally. Check
   inputs only where an error would surface far from its cause or results would
   be silently wrong.
+- Annotate locals only where the type checker needs it: an annotation a reader
+  could infer adds noise without information.
 - Pull ifs up and fors down: centralize control flow in callers and let callees
   operate on whole batches.
   - This keeps execution visible and lets each callee choose an efficient batch
