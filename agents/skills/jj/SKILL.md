@@ -53,6 +53,8 @@ rather than substituting `jj` for `git`.
   use `commit.commit_id()`, not `commit_id`.
 - **`jj resolve --list` exits nonzero when there are no conflicts**, which
   breaks `&&` chains. Use `jj log -r 'conflicts()'`.
+- **Taking one side of a conflict.** `jj resolve --tool :ours` (side 1) or
+  `--tool :theirs` (side 2) resolves without an editor; don't script it.
 - **Editors.** `squash` and `describe` open an editor without `-m` (or
   `--use-destination-message` for `squash`).
 - **Forcing bookmarks.** "Refusing to move bookmark backwards or sideways" means
