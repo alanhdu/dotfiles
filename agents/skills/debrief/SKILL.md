@@ -8,82 +8,86 @@ description:
 
 # Debrief
 
-Recommend durable improvements to both the harness and the codebase based on
-your experiences and findings.
+Recommend durable improvements in three areas: the codebase, tooling, and
+agent instructions. Each draws on different evidence and is held to a
+different standard. Report only the areas that have something worth doing.
 
-## 1. Audit before synthesis
+## Evidence
 
-1. Extract summaries of the transcript using `transcript.py` (same directory as 
-   this file). Write them to the task's scratch directory, creating a temporary
-   one if none exists (`$task_dir` below):
+Summarize the session with `summarize_transcript.py`, and collect the user's
+review commits with `find_review_commits.py` (both in this skill's
+directory). Save their output in the task's scratch directory and read it
+from there, since it can exceed the tool-output limit.
 
-   ```sh
-   python <skill-dir>/transcript.py <codex|claude> SESSION.jsonl CONTINUATION.jsonl --format=conversation > "$task_dir/conversation.md"
-   python <skill-dir>/transcript.py <codex|claude> SESSION.jsonl CONTINUATION.jsonl --format=index > "$task_dir/index.tsv"
-   ```
+```sh
+$python <skill-dir>/summarize_transcript.py <codex|claude> SESSION.jsonl [CONTINUATION.jsonl...] > "$task_dir/summary.md"
+$python <skill-dir>/find_review_commits.py '<stack revset>' > "$task_dir/reviews.md"   # in the jj repo
+```
 
-   Use Python 3.11+ with Pydantic 2 already installed (for example, a project’s
-   `.venv/bin/python`), otherwise use `uv run` (which requires a writeable
-   cache and network access on a cache miss).
+For `$python`, use an existing Python 3.11+ that has Pydantic 2 (for
+example, a project's `.venv/bin/python`). Otherwise run the scripts directly:
+they go through `uv`, which needs a writable cache and network access when
+their dependencies are not cached yet.
 
-   Read the saved files rather than printing the script's output directly, which
-   can exceed the tool-call output limit.
+The summary has one section per user message: the tool calls since the
+previous one (failed and slow calls listed), the agent's last message before
+it, and the user's message. Refs like `file1:1256` cite JSONL lines; logs are
+under `~/.claude/projects/<cwd-slug>/<session-id>.jsonl` (Claude) and
+`~/.codex/sessions/` (Codex).
 
-   Outputs declare each source path once as `file1`, `file2`, etc., and cite
-   original JSONL lines as `file1:1256`. Original logs are under
-   `~/.codex/sessions/` for Codex and
-   `~/.claude/projects/<cwd-slug>/<session-id>.jsonl` for Claude, with subagent
-   transcripts and persisted tool outputs under `<session-id>/`.
+Read all of both outputs. The latest failure is the easiest to recall but
+rarely the only one that matters.
 
-2. Read the entire conversation output to recover the user's requests,
-   corrections, and the assistant's decisions. Then read the entire index
-   output to check tool calls and outcomes, including failures, retries, and
-   rework that never surfaced in the conversation.
+## Codebase
 
-   Examine the full session: the most recent failure is the easiest to recall
-   but rarely the only one worth addressing.
+What would you change, given what you learned doing the work? This is future
+work, so it has no scope limit: unfinished work and ledger proposals, code
+that made the task harder than it needed to be, and simplifications that
+would need a wider scope than the task had.
 
-3. Inventory every correction and substantial friction. Give each an ID (C1,
-   C2, …) and cite its source messages or tool results. Split multi-part or
-   repeated corrections into separate IDs. Distinguish errors from changes the
-   user authorized.
-   For each, find the instruction that should have prevented it (skills,
-   AGENTS files, system prompt) and say why it didn't: absent, ambiguous, or
-   outweighed by another instruction (name it). Absent is rare.
+## Tooling
 
-## 2. Select recommendations
+What should become a permanent tool? Look in the tool calls for ad-hoc
+scripts and command sequences that recur, slow or failing loops, and
+decisions an agent made by judgment that a program could make
+deterministically. An instruction that can be checked mechanically is often
+better enforced by a tool than restated.
 
-Based on the identified frictions and corrections, suggest changes to:
+## Instructions
 
-1. The codebase we are working on
-   - This is also a chance to report on any proposals from your ledger
-2. Missing tooling we could build
-3. The user-controlled harness prompts, skills, and agent files. Agents apply
-   these by reasoning about what the user wants, so the best fix supplies the
-   missing reasoning rather than a rule for the observed case.
-   - Fix the instruction responsible by editing its text, not by appending.
-     Several patterns often share one cause and one fix.
-   - Keep hard rules for what is always true. A rule that is right only in the
-     session that prompted it actively misleads future sessions where it is
-     wrong.
-   - Keep these files small: every line costs tokens and attention in every
-     session, and dilutes the instructions that matter.
-   - Where the user had already said it clearly, add nothing and explain what
-     overrode it. Ask the user if there is ambiguity instead of guessing.
+Use the user's messages and review commits. Separate corrections from
+steering: a change of direction is not a mistake. For each correction,
+reconstruct the decision behind it (what the agent believed and why) and find
+the instruction text that led there. Then classify the fix:
 
-## 3. Output
+- **Missing:** context or reasoning the user supplied only later, or that was
+  implicit and should be explicit.
+- **Ambiguous:** the text supports a reading the user did not intend. The fix
+  depends on what the user meant, so ask rather than guess.
+- **Incorrect or contradictory:** the text is wrong for some case, or
+  conflicts with other text. Change or delete it, or merge both into the
+  principle behind them.
 
-**Session audit:** Report every substantial pattern with its evidence, cause,
-and disposition. Do not substitute a link to the report or a status question for
-it.
+When the instruction was clear and the agent did not follow it, say so;
+rewording it will not help. Consider whether a tool could enforce it.
 
-**Recommendations:** Use **Harness**, **Tooling**, and **Codebase**
-subsections, highest priority first. For each proposal give:
+Instructions are read by reasoning about intent, so supply the reasoning
+rather than a rule for the observed case. Keep rules for what is always true:
+a rule that fits only this session misleads the sessions where it does not.
+Edit or delete the text responsible instead of appending, and keep the files
+small, since every line costs attention in every session. Several
+corrections often share one cause and one fix.
 
-- **Addresses:** The audited patterns and the instruction responsible.
-- **Change and where:** The concrete edit and inspected target; provide an exact
-  diff for skills or agent instructions.
-- **Why:** Expected benefit relative to ongoing cost.
+Match each change to its audience. Repository instructions (such as a repo's
+`AGENTS.md` or `CLAUDE.md`) serve everyone working there, who may not share
+the user's tools or conventions. Personal instructions (the user's own agent
+files and skills) can carry them.
 
-If no changes are warranted, say “No changes recommended” and explain why. Still
-provide the audit.
+## Output
+
+List each correction and substantial friction in one line with its source
+ref and what you propose for it, including "no change" and why. Then give
+the proposals, highest priority first. For each, give the problem and its
+mechanism, the change (an exact diff for instructions), and why it would
+change the outcome. Explain why the expected benefit justifies any added
+complexity and upkeep.
