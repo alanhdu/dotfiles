@@ -212,6 +212,8 @@ progress:
 - Assume valid inputs in internal APIs and let operations fail naturally. Check
   inputs only where an error would surface far from its cause or results would
   be silently wrong.
+- Separate a function's semantic blocks with single blank lines, so a reader
+  sees its steps before their details.
 - Annotate locals only where the type checker needs it: an annotation a reader
   could infer adds noise without information.
 - Pull ifs up and fors down: centralize control flow in callers and let callees
