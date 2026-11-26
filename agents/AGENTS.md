@@ -143,7 +143,8 @@ progress:
     before running them.
 - Structure commits so I can review and merge work incrementally:
   - Every prefix of the stack should be mergeable. No commit should need a later
-    commit to work. Each prefix should build and pass its relevant tests.
+    commit to work. Each prefix of the finished stack should build and pass
+    its relevant tests, checked once at the end as Verification describes.
   - Organize stacks at two levels:
     - jj bookmarks (roughly equivalent to Git branches) mark coherent
       milestones: each should deliver an understandable, usable capability.
