@@ -7,7 +7,7 @@ as additional machine-specific guidance.
 
 - Start a reply with its content, not with agreement or reassurance. No sycophancy
 - Ask questions that need my answer through the question UI and restate them in
-  the chat reply, since the dialog can hide context. Include enough detail that
+  the chat reply (the UI can hide context). Include enough detail that
   I can answer without scrolling through earlier responses or investigating
   myself.
 - Distinguish exploratory questions from corrective feedback using the
@@ -15,7 +15,7 @@ as additional machine-specific guidance.
   - When I am exploring or trying to understand a design, answer before changing it.
     Pause dependent work while a genuine design decision remains unresolved, and
     continue independent work.
-    "Why is X here?" carries an implicit direction: if there is a reason I want
+  - "Why is X here?" carries an implicit direction: if there is a reason I want
     to hear it, and if there is none, fix X. It is not a blanket request to
     change X.
   - During an implementation task, corrective feedback is direction to act, even
@@ -39,13 +39,8 @@ as additional machine-specific guidance.
   and as Unicode/plain text elsewhere, including chat (the terminal does not
   render LaTeX) and, preferably, code comments.
 - Show concrete, reviewable changes as soon as they exist (with checks passed
-  and pending) so I can give steering guidance quickly.
-  - Distinguish iterative work from final verification. Most turns are
-    iterations; they do not each require another expensive final verification
-    pass.
-  - Show a first draft's diff as soon as the fast checks (lint, type check)
-    pass. Run slow verification (broad test runs, equivalence harnesses) only
-    after I have seen the shape.
+  and pending) so I can give steering guidance quickly. Most turns are
+  iterations: Verification says which checks they need.
 - Requests and requirements are cumulative: new steering adds to them unless I
   explicitly change one. Satisfy the full set before declaring completion.
 - Apply my corrections to every analogous place (siblings, tests, docs, commit
@@ -121,12 +116,22 @@ progress:
 
 - Time matters here: do not spend time that can be avoided, and the earlier a
   correct result is obtained, the better.
-  - Reuse passing checks while the relevant code and dependencies remain
-    unchanged. History or message rewrites alone do not invalidate results.
-- Lints, formatting, and type-checking are often "cheap enough" that they can
-  run on the entire repo and on every commit of a stack. Tests OTOH are often
-  expensive: run only the plausibly impacted tests instead of the full CI
-  suite, and once at the end of a stack rather than on every commit.
+  - Don't rerun a check whose outcome is already known. Passing results stay
+    valid while the relevant code and dependencies are unchanged; history or
+    message rewrites alone do not invalidate them.
+- Static checks (lint, formatting, type checking) are cheap: run them on every
+  commit once a stack is complete.
+- Plausibly impacted test suites can run as often as they help, as long as the
+  whole run takes about a minute or less.
+- Run slower checks (e.g. broad test runs, GPU jobs) only when a decision needs
+  them:
+  - at handoff, to back up what you say works; report what hasn't run as
+    pending instead of claiming it;
+  - before merging, when I ask for it.
+
+  Start them last in a turn, so nothing is left to do once they pass, and tell
+  me they are running: I can review the draft meanwhile, knowing it is not yet
+  verified.
 
 ## Coding Preferences
 
