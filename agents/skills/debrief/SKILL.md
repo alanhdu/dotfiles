@@ -10,9 +10,10 @@ description:
 
 Recommend durable improvements in three areas: the codebase, tooling, and
 agent instructions. Each draws on different evidence and is held to a
-different standard. Report only the areas that have something worth doing.
+different standard. Recommend changes only where the evidence supports
+a specific intervention; explaining why no change is warranted is useful
 
-## Evidence
+## 1. Collect Evidence
 
 Summarize the session with `summarize_transcript.py`, and collect the user's
 review commits with `find_review_commits.py` (both in this skill's
@@ -38,56 +39,67 @@ under `~/.claude/projects/<cwd-slug>/<session-id>.jsonl` (Claude) and
 Read all of both outputs. The latest failure is the easiest to recall but
 rarely the only one that matters.
 
+## 2. Select recommendations
+
+Based on the identified frictions and corrections, suggest changes to:
+1. The codebase we are working on: What would you change, given what you learned doing the work?
+  - What unfinished work and/or ledger ledger proposals are there?
+  - What made the task harder than it needed to be ?
+  - What future opportunities to improve the code are there that were
+    out-of-scope for this task?
+2. Missing tooling we could build: What should become a permanent tool? 
+  - Look in the tool calls for ad-hoc scripts and command sequences that
+    recur, slow or failing loops, and decisions an agent made by judgment that
+    a program could make deterministically.
+  - An instruction that can be checked mechanically is often better enforced
+    by a tool than restated.
+3. How can the user-controlled harness prompts, skills, and agent files be improved?
+  - Review the user messages and review commits for repeated corrections,
+    clarifications, and mistakes. Distinguish corrections from steering (a change of direction
+    is not a mistake).
+  - Focus on identifying the underlying reasoning rather than a list of prescriptive rules.
+    Identify what was **missing** (implicit context/reasoning the user should supply
+    up-front next time), **ambiguous** (a prompt supporting a reading the user did not intend: ask
+    the user rather than guess if it is not clear), or **incorrect** (the text is wrong
+    for some case or is contradictory with some other text).
+  - When the instruction was clear and the agent did not follow it, say so;
+    rewording it will not help. Consider whether a tool could enforce it.
+  - Try to edit or delete the text responsible instead of appending, and keep the files
+    small, since every line costs attention in every session. Several
+    corrections often share one cause and one fix.
+    
+## 3. Output
+
+Follow the template:
+
+```markdown
+# Session Audit
+
+- Report every substantial pattern with its evidence, cause, and disposition.
+  Do not substitute a link to the report or a status question for it.
+
+# Recommendations
+
 ## Codebase
 
-What would you change, given what you learned doing the work? This is future
-work, so it has no scope limit: unfinished work and ledger proposals, code
-that made the task harder than it needed to be, and simplifications that
-would need a wider scope than the task had.
+For each codebase recommendation, provide
 
-## Tooling
+**Problem:** <Current behavior and the mechanism causing the problem.>
+**Change:** <Name the exact files and symbols to change>
 
-What should become a permanent tool? Look in the tool calls for ad-hoc
-scripts and command sequences that recur, slow or failing loops, and
-decisions an agent made by judgment that a program could make
-deterministically. An instruction that can be checked mechanically is often
-better enforced by a tool than restated.
+## Tool
 
-## Instructions
+For each tooling recommendation, provide:
 
-Use the user's messages and review commits. Separate corrections from
-steering: a change of direction is not a mistake. For each correction,
-reconstruct the decision behind it (what the agent believed and why) and find
-the instruction text that led there. Then classify the fix:
+**Problem**: <The recurring work and/or failure and its mechanism>
+**Change**: <Name the specific too to modify or a specific proposed CLI / API for the tool>
+**Replaces:** <Show the actual manual steps or decisions it automates.
+Explain why existing tools or a better invocation do not already suffice.>
 
-- **Missing:** context or reasoning the user supplied only later, or that was
-  implicit and should be explicit.
-- **Ambiguous:** the text supports a reading the user did not intend. The fix
-  depends on what the user meant, so ask rather than guess.
-- **Incorrect or contradictory:** the text is wrong for some case, or
-  conflicts with other text. Change or delete it, or merge both into the
-  principle behind them.
+## Harness
 
-When the instruction was clear and the agent did not follow it, say so;
-rewording it will not help. Consider whether a tool could enforce it.
+For each harness instruction, provide:
 
-Instructions are read by reasoning about intent, so supply the reasoning
-rather than a rule for the observed case. Keep rules for what is always true:
-a rule that fits only this session misleads the sessions where it does not.
-Edit or delete the text responsible instead of appending, and keep the files
-small, since every line costs attention in every session. Several
-corrections often share one cause and one fix.
-
-Match each change to its audience. Repository instructions (such as a repo's
-`AGENTS.md` or `CLAUDE.md`) serve everyone working there, who may not share
-the user's tools or conventions. Personal instructions (the user's own agent
-files and skills) can carry them.
-
-## Output
-
-List each correction and substantial friction in one line with its source
-ref and what you propose for it, including "no change" and why. Then give
-the proposals, highest priority first. For each, give the problem and its
-mechanism, the change (an exact diff for instructions), and why it would
-change the outcome. Explain why the expected benefit justifies any added
-complexity and upkeep.
+**Kind**: <MISSING, AMBIGUOUS, INCORRECT, or CONTRADICTORY>
+**Problem**: <What the agent believed, why, and which instruction produced or failed to resolve that interpretation.>>
+**Change**: <Provide an exact diff against the existing contents>
