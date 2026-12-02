@@ -39,7 +39,7 @@ def ids(revset: str, *, at_op: str, template: str = "commit_id") -> list[str]:
     return output.split()
 
 
-def main() -> None:
+def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -50,8 +50,8 @@ def main() -> None:
     # commits it consisted of when each review commit was abandoned.
     changes = ids(f"present({args.stack})", at_op="@", template="change_id")
     if not changes:
-        print("Stack not found or empty (merged or abandoned?).")
-        return
+        print("Stack not found or empty (merged or abandoned?).", file=sys.stderr)
+        return 1
     stack = " | ".join(f"change_id({change})" for change in changes)
     candidates = (
         f"children({stack}) & visible_heads() & description(exact:'') & ~empty()"
@@ -71,8 +71,8 @@ def main() -> None:
             'try(self.operation().time().start().utc().format("%s"), "unavailable") ++ "\\n"',
         ).split()
         if not evolution or "unavailable" in evolution:
-            print("Stack history unavailable (merged or abandoned?).")
-            return
+            print("Stack history unavailable.", file=sys.stderr)
+            return 1
         created_at.extend(map(int, evolution))
     created = min(created_at)
     operations = jj(
@@ -119,10 +119,14 @@ def main() -> None:
                 header + jj("diff", "--at-op", f"{operation}-", "--git", "-r", commit)
             )
 
+    if not seen:
+        print("No review commits found.")
+    return 0
+
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except subprocess.CalledProcessError as error:
         print(error.stderr.strip(), file=sys.stderr)
         sys.exit(error.returncode)
