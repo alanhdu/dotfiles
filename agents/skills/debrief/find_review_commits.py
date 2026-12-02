@@ -13,6 +13,7 @@ was in the stack, and it is hidden now. Run from any workspace of the repo:
 
 import argparse
 import subprocess
+import sys
 
 
 def jj(*args: str) -> str:
@@ -47,8 +48,9 @@ def main() -> None:
 
     # Change IDs follow the stack through rewrites, so they also find the
     # commits it consisted of when each review commit was abandoned.
-    changes = ids(args.stack, at_op="@", template="change_id")
+    changes = ids(f"present({args.stack})", at_op="@", template="change_id")
     if not changes:
+        print("Stack not found or empty (merged or abandoned?).")
         return
     stack = " | ".join(f"change_id({change})" for change in changes)
     candidates = (
@@ -58,19 +60,21 @@ def main() -> None:
     # newest first, so the scan stops at the operation that created the oldest
     # change. Author timestamps cannot stand in for that: rewrites can reset
     # them, which would cut the scan off too early.
-    created = min(
-        int(
-            jj(
-                "evolog",
-                "--no-graph",
-                "-r",
-                f"change_id({change})",
-                "-T",
-                'self.operation().time().start().utc().format("%s") ++ "\\n"',
-            ).split()[-1]
-        )
-        for change in changes
-    )
+    created_at = []
+    for change in changes:
+        evolution = jj(
+            "evolog",
+            "--no-graph",
+            "-r",
+            f"change_id({change})",
+            "-T",
+            'try(self.operation().time().start().utc().format("%s"), "unavailable") ++ "\\n"',
+        ).split()
+        if not evolution or "unavailable" in evolution:
+            print("Stack history unavailable (merged or abandoned?).")
+            return
+        created_at.extend(map(int, evolution))
+    created = min(created_at)
     operations = jj(
         "op",
         "log",
@@ -117,4 +121,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        print(error.stderr.strip(), file=sys.stderr)
+        sys.exit(error.returncode)
