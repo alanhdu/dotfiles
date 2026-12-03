@@ -33,7 +33,8 @@ underneath them or interrupting their review flow with discussion.
 4. When the user explicitly says they are finished with review:
    - Fold your fixes into the commits (updating the jj snapshots)
    - Run relevant checks
-   - Write a Markdown report and link it in chat:
+   - Answer substantive review questions directly in the closing chat reply.
+   - Link a Markdown report that tracks each item's disposition:
      - Every feedback item, its source, and its outcome: fixed (what changed and
        where), answered (the answer or rationale), or awaiting the user's decision
      - Answers to the user's design questions
