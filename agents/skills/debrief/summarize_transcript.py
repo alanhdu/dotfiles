@@ -15,6 +15,7 @@ before it, and the user message itself.
 import argparse
 import difflib
 import json
+import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -155,7 +156,7 @@ def output_error(value: JsonValue) -> bool:
 
 def read_file(path: Path, provider: str, *, file_label: str) -> list[Entry]:
     entries = []
-    for line, raw in enumerate(path.read_text().splitlines(), 1):
+    for line, raw in enumerate(path.read_text().split("\n"), 1):
         if not raw.strip():
             continue
         ref = f"{file_label}:{line}"
@@ -208,6 +209,9 @@ def read_file(path: Path, provider: str, *, file_label: str) -> list[Entry]:
                 )
                 entries.append(Entry(ref=ref, role=role, text=unavailable))
         except ValidationError as error:
+            if error.errors(include_input=False)[0]["type"] == "json_invalid":
+                print(f"{path}:{line}: skipping malformed JSON record", file=sys.stderr)
+                continue
             raise ValueError(f"{path}:{line}: {error}") from error
     return entries
 
