@@ -243,15 +243,26 @@ The overall goal is to have a small and mostly orthogonal test suite. Hold test
 code to the same design and readability bar as product code; in particular,
 helpers and fixtures should make new cases easy to add.
 
-- Bias towards end-to-end tests rather than component-level tests: they check
-  behavior users rely on and survive refactoring. Component tests are justified
-  for independently checkable compositional properties, failures that are
-  difficult to diagnose in the end-to-end test, or test speed where end-to-end
-  tests are slow.
+- Design the code to be easily testable: separate IO from logic, and make
+  independence between components visible in types and dataflow.
   - Test through public interfaces. Mocks and monkeypatches couple tests to the
     implementation, so exceptions should be rare and specifically justified.
-- Test behavior at the layer that owns it. Callers should test their own
-  behavior rather than re-test guarantees provided below them.
+- Test each property once, at the right layer. A test is coupled to everything
+  it runs through, so pick the layer with the least unrelated coupling.
+  - Default to the highest layer: it checks what users rely on and survives
+    refactoring.
+  - Move down when the higher test is much slower, needs setup for unrelated
+    components, or does not localize failures.
+  - A component with several callers has its own contract. Test it there, not
+    in each caller.
+  - Some properties only exist end-to-end (e.g. resuming from a checkpoint
+    matches the uninterrupted run). Test those end-to-end.
+  - Independence must come from the architecture, not be assumed. If
+    components are independent, N + M cases suffice; otherwise test all N × M.
+    A fake needs a type (e.g. a `Protocol`) stating the contract it shares
+    with the real component.
+  - Logic that is hard to reach through a public interface usually indicates
+    a missing abstraction that you should extract out.
 - Prefer data-driven parameterized tests (`pytest.mark.parametrize` in Python)
   or property-based testing (via `hypothesis` in Python) over independent test
   functions, so a new case costs a line rather than a test.
