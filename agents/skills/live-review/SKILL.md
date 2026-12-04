@@ -1,8 +1,8 @@
 ---
 name: live-review
 description: >-
-  Prepare code fixes while the user streams review feedback through prompts or
-  review commits, holding answers and questions until they finish reviewing.
+  Use when the user explicitly starts a live review or asks to hold replies
+  until reviewing is finished. A review commit alone does not activate this workflow.
 ---
 
 # Live review
