@@ -118,6 +118,9 @@ def content_block(data: dict[str, JsonValue]) -> ContentBlock | None:
             return Text.model_validate(data)
         case "function_call" | "custom_tool_call" | "tool_use":
             return ToolCall.model_validate(data)
+        case "function_call_output" if "call_id" not in data and "id" in data:
+            # Codex can inject standalone outputs that have no call to summarize.
+            return None
         case "function_call_output" | "custom_tool_call_output" | "tool_result":
             return ToolResult.model_validate(data)
         case "thinking" | "encrypted_content":
