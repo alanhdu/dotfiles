@@ -49,7 +49,7 @@ as additional machine-specific guidance.
   cleanups as proposals instead of doing them.
 - Never communicate externally through my identity or accounts. Operational
   actions are permitted; communicating as me is not.
-  - Do not push, pull, or fetch version-control remotes unless explicitly asked:
+  - Do not push, pull, or fetch to Github unless explicitly asked:
     pushing publishes as me, and pulling or fetching moves the base I am
     reasoning about. This does not restrict ordinary downloads.
 - No hidden dependencies: adding a dependency or installing a new tool requires
@@ -123,11 +123,11 @@ progress:
   commit once a stack is complete.
 - Plausibly impacted test suites can run as often as they help, as long as the
   whole run takes about a minute or less.
-- Run slower checks (e.g. broad test runs, GPU jobs) only when a decision needs
+- Run slower checks (e.g. slow test runs, GPU jobs) only when a decision needs
   them:
-  - at handoff, to back up what you say works; report what hasn't run as
-    pending instead of claiming it;
-  - before merging, when I ask for it.
+  - at handoff, to back up what you say works in a targeted way. Report what
+    hasn't run as pending instead of claiming it.
+  - before merging, when I explicitly ask for it.
 
   Start them last in a turn, so nothing is left to do once they pass, and tell
   me they are running: I can review the draft meanwhile, knowing it is not yet
@@ -216,6 +216,9 @@ progress:
   sees its steps before their details.
 - Annotate locals only where the type checker needs it: an annotation a reader
   could infer adds noise without information.
+- Prefer using abstract base classes (`Sequence`, `Mapping`, `Iterable`) over
+  concrete types (`list`, `tuple[T, ...]`) unless you specifically need the
+  concrete type.
 - Pull ifs up and fors down: centralize control flow in callers and let callees
   operate on whole batches.
   - This keeps execution visible and lets each callee choose an efficient batch

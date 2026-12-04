@@ -29,10 +29,13 @@ the decision: an unambiguous change may need under 100 words.
 - **What must hold.** Requirements separate what is needed from what merely
   exists. RFC 2119 keywords in upper case (MUST, SHOULD, MAY) force that
   distinction: which constraints are fixed, and which are preferences the
-  design may trade away. Don't invent requirements or inherit them from
-  existing code: either narrows the design space without anyone deciding to.
-  - Existing interfaces can change, but say what is wrong with the current
-    one, and balance the gain against the cost of migration. Changing an
+  design may trade away.
+  - Requirements come primarily from the user. Avoid inferring implicit dependencies
+    without confirming with the user.
+  - Do not infer requirements from existing code. Existing interfaces and
+    callers can change, although the cost of backwards compatibility must be weighed
+    against the cost of a messier design. This depends on the scope: the larger
+    the scope of the refactor, the more a clean design should win. Changing an
     existing interface with few, local users is cheap while changing a
     widely-used interface requires a good justification to make it worth the
     trouble.
@@ -87,7 +90,8 @@ the decision: an unambiguous change may need under 100 words.
   recommending to avoid wasting the user's time. Questions of values,
   priorities, and tradeoffs are the user's: surface them (in the chat) instead
   of guessing, and clarify an ambiguous request before designing around one
-  reading of it.
+  reading of it. Ask only questions whose answer changes this design; how its
+  consumers adapt is their business.
   - Measurements are useful when they resolve a design tension or answer a
     specific question. Where the choice hinges on an empirical fact, measure it
     so the user is not handed an unknown. Benchmarking for completeness or "just
