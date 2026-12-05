@@ -4,9 +4,10 @@ Assess the resulting stack once the code is settled, against
 [AGENTS.md's commit guidance](../../../AGENTS.md#commits-and-version-control).
 The checks and examples below elaborate it.
 
-Inspect ordered messages and every commit's parent-relative patch, including
-changes later removed or overwritten. A clean final tree does not establish that
-every prefix of the stack is mergeable.
+Read every commit's parent-relative patch, including changes later removed or
+overwritten. Write its purpose in one sentence from the patch before reading
+its message. A clean final tree does not establish that every prefix of the
+stack is mergeable.
 
 ## Review checklist and required evidence
 
@@ -28,10 +29,10 @@ Then ensure:
       the change. Churn makes reviewing harder by creating diff noise.
 - [ ] Fixups are folded into their owning commits. Otherwise, reviewers waste
       time on broken/bad commits and have to update their understanding later.
-- [ ] Every commit message follows the standards: focus on motivation and big
-      picture, not implementation details that are better understood through the
-      code diff. Strike a good balance between brevity (easy to read) and
-      informativeness (roughly match other commits from the author).
+- [ ] Assess commits and bookmarks separately. An independent change can
+      warrant a commit within an existing milestone. Propose a new bookmark
+      when it delivers a distinct, usable milestone and explain what the
+      extra PR buys. Treat changes to agreed milestones as proposals.
 
 ## Example: an extraction and its motivating adoption
 
@@ -48,9 +49,10 @@ not justify scattering them across the stack.
 - [ ] Follow the linked guidance and repository format, including subject
       conventions and wrapping. Identify configured message checks for the
       parent to run.
-- [ ] Explain the concrete problem and core mechanism, adding technical detail
-      only where it helps assess or maintain the change. Expand ad-hoc
-      abbreviations and explain necessary concepts.
+- [ ] Compare the title and body with the purpose you wrote from the patch.
+      If the title could describe another change, propose a replacement that
+      names the affected class, API, field, or workflow and the concrete result.
+      Point out any missing reason, caller, or material change in behavior.
 - [ ] Performance claims have relevant before/after evidence and clear
       measurement conditions. Use consistent Markdown tables for comparisons
       across cases; a single simple measurement can be prose. Reuse the

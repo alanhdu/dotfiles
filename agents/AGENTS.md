@@ -173,13 +173,14 @@ progress:
 - Write commit messages and PR descriptions in Markdown for readers without
   the conversation context. They need to understand what changed and why
   the change is worth making, rather than how it was implemented.
-  - Titles identify the concrete change. "Simplify image handling" leaves
-    the reader guessing what is actually different.
-  - Ground the explanation in specifics that make the change understandable.
-    "Reduces coupling" says little by itself; explaining which responsibilities
-    were entangled and what now separates them gives the reader something
-    they can assess. Code names are useful when they help that explanation,
-    not as an inventory of edits.
+  - Draft the title from the parent-relative diff. Name the class, API, field,
+    or workflow that changes and state the concrete result. For example, rewrite
+    "Support rollout batch dimensions in episode windows" as "Allow multiple
+    batch dimensions on `EpisodeWindow`". If the title could fit another commit
+    in the stack, make it more specific.
+  - In the body, name the caller or workflow that needs the change. Explain
+    what it had to do before and how the new behavior helps. Include the
+    mechanism when it explains the result.
   - Describe the resulting change, never the chronology of the work.
     Do not include edit catalogues or verification summaries.
 
