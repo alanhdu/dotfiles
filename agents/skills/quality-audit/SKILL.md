@@ -76,11 +76,12 @@ Wait for reviewers sharing the same code to finish before editing it, or give
 them isolated snapshots. Parallel appraisals must not observe each other's
 fixes.
 
-At an architectural finding, link the original report. Apply an obvious fix
-within scope, then record the resulting revisions in the assignments for
-subsequent code-quality and test reviewers. If there are multiple plausible
-designs with meaningful tradeoffs, present the motivation and options and ask
-for direction before edits or reviews of code that depends on that choice.
+At an architectural finding, link the original report. Apply a fix directly
+only when it restores a settled invariant in the component that owns it, within
+the agreed scope. Get explicit user approval before introducing a new
+abstraction or changing an interface, policy, or behavior beyond that invariant.
+Explain the motivation and tradeoffs before editing or reviewing dependent code.
+Record accepted changes in subsequent code-quality and test assignments.
 Review is interactive: the user need not specify all intentions in advance, and
 the codebase cannot establish them all. As questions about upcoming capabilities
 or acceptable constraints emerge, discuss the concrete alternatives and their
