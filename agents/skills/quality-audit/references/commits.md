@@ -29,6 +29,9 @@ Then ensure:
       the change. Churn makes reviewing harder by creating diff noise.
 - [ ] Fixups are folded into their owning commits. Otherwise, reviewers waste
       time on broken/bad commits and have to update their understanding later.
+- [ ] For work the user asked to review separately, name its final change ID
+      and check that its parent-relative patch still isolates that work. If the
+      split was folded away, cite the user's approval.
 - [ ] Assess commits and bookmarks separately. An independent change can
       warrant a commit within an existing milestone. Propose a new bookmark
       when it delivers a distinct, usable milestone and explain what the
