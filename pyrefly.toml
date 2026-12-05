@@ -1,0 +1,2 @@
+# Pyrefly 1.5+ uses uv to resolve each script's inline dependencies.
+script-command = ["uv", "workspace", "metadata", "--preview-features", "workspace-metadata", "--sync", "--script"]
