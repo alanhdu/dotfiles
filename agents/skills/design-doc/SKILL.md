@@ -56,6 +56,17 @@ the decision: an unambiguous change may need under 100 words.
   another option beats on every count. Give each enough substance to be
   chosen: how it works and how it fares against each problem. Recommend one,
   and say why and at what risk.
+  - A **Rejected** list follows the competitive alternatives: one or two lines
+    each, saying what the option is and the fact that rules it out. It holds
+    only options the reader would otherwise ask about: an earlier
+    recommendation of this document, something the user suggested, or what
+    others do that does not apply here (upstream documentation, common
+    libraries). Nothing else belongs in it; it is not a place for options
+    nobody would propose.
+  - When you change the recommendation, the old one becomes a competitive
+    alternative or a rejected option. It never just disappears. A second
+    change of the same recommendation means a fact is unknown: name it and
+    settle it in the code before proposing again.
   - When the user names a direction, work that one out in full first: they
     asked because they could not yet see its details, and a draft that
     recommends something else leaves their question unanswered. Recommend
@@ -72,8 +83,8 @@ the decision: an unambiguous change may need under 100 words.
   - Describe decisions, not edits. The code moves quickly, so anything that
     mirrors it (lists of files, call sites, lines to change) goes stale within
     days, and an implementer finds it faster by reading the code. Focus on what
-    lasts: the intended interfaces and the constraints that are not visible in
-    the code.
+    lasts: the intended interfaces, given as signatures and data shapes, and
+    the constraints that are not visible in the code.
 - The user iterates on these documents over many turns. Report what changed in
   chat instead of pasting the document.
   - A changed decision should reach every passage that relied on the old one
@@ -84,7 +95,9 @@ the decision: an unambiguous change may need under 100 words.
 - Use the codebase's vocabulary, one noun per concept, and define each in the
   glossary: every new term is something the reader must learn before they can
   assess the idea. Avoid extremely generic words like "row" or "table" that
-  cause confusion because of how ambiguous they are.
+  cause confusion because of how ambiguous they are. Call a component only by
+  its own name: never explain it as another component or by a role metaphor,
+  because the reader takes every noun literally.
 - Split open questions by who can answer them. Empirical ones (how does X
   work, how fast is Y, what is the prior art) are yours: settle them before
   recommending to avoid wasting the user's time. Questions of values,

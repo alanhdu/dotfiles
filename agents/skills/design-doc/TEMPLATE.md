@@ -27,3 +27,7 @@ can start now.
 |---|---|
 
 ## Alternatives
+
+### Competitive alternatives
+
+### Rejected
