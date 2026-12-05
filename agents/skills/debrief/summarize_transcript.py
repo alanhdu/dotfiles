@@ -261,6 +261,41 @@ def merged(entries: list[Entry]) -> list[Entry]:
     return joined
 
 
+def codex_question_reply(call: Entry, result: Entry) -> str | None:
+    """Pair the selected answers with the prompts using their question IDs."""
+    try:
+        response = json.loads(result.text)
+        request = json.loads(call.text)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(response, dict) or not isinstance(response.get("answers"), dict):
+        return None
+
+    questions = request.get("questions") if isinstance(request, dict) else None
+    prompts = {
+        question["id"]: question["question"]
+        for question in (questions if isinstance(questions, list) else [])
+        if isinstance(question, dict)
+        and isinstance(question.get("id"), str)
+        and isinstance(question.get("question"), str)
+    }
+    replies = []
+    for question_id, answer in response["answers"].items():
+        choices = answer.get("answers") if isinstance(answer, dict) else None
+        if (
+            isinstance(choices, list)
+            and choices
+            and all(isinstance(choice, str) for choice in choices)
+        ):
+            prompt = prompts.get(question_id, question_id)
+            answers = "\n".join(f"- {choice}" for choice in choices)
+            replies.append(f"{prompt}\n\n{answers}")
+    if replies:
+        call_id = call.role.split()[2]
+        return "\n\n".join([f"Question reply (call ID `{call_id}`)", *replies])
+    return None
+
+
 def summary(entries: list[Entry]) -> None:
     entries = merged(entries)
     results = {
@@ -271,16 +306,10 @@ def summary(entries: list[Entry]) -> None:
     # Answers to a question dialog arrive as tool results but are the user's
     # steering, so they get their own section like any other user message.
     asked = {
-        entry.role.split()[2]
+        entry.role.split()[2]: entry
         for entry in entries
-        if entry.role.startswith("call AskUserQuestion ")
+        if entry.role.startswith(("call AskUserQuestion ", "call request_user_input "))
     }
-    entries = [
-        entry.model_copy(update={"role": "user"})
-        if entry.role.startswith("result ") and entry.role.split()[1] in asked
-        else entry
-        for entry in entries
-    ]
     # Codex repeats the AGENTS.md instructions in user messages; show changes.
     instructions: dict[str, tuple[str, str]] = {}
     calls: list[Entry] = []
@@ -292,6 +321,14 @@ def summary(entries: list[Entry]) -> None:
         if entry and entry.role in ("assistant", "agent"):
             reply = entry
             continue
+        if entry and entry.role.startswith("result "):
+            question_call = asked.get(entry.role.split()[1])
+            if question_call:
+                body = entry.text
+                if question_call.role.startswith("call request_user_input "):
+                    body = codex_question_reply(question_call, entry)
+                if body is not None:
+                    entry = entry.model_copy(update={"role": "user", "text": body})
         if entry and entry.role != "user":
             continue
         header = f"## {entry.ref}" if entry else "## End of transcript"
