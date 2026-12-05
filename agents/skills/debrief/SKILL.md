@@ -25,6 +25,9 @@ $python <skill-dir>/summarize_transcript.py <codex|claude> SESSION.jsonl [CONTIN
 $python <skill-dir>/find_review_commits.py '<stack revset>' > "$task_dir/reviews.md"   # in the jj repo
 ```
 
+If the stack's bookmark or changes are gone, pass `--at-op OP` with an operation
+from `jj op log` where the stack still existed.
+
 For `$python`, use an existing Python 3.11+ that has Pydantic 2 (for
 example, a project's `.venv/bin/python`). Otherwise run the scripts directly:
 they go through `uv`, which needs a writable cache and network access when

@@ -43,14 +43,24 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("stack", help="revset of the reviewed stack, evaluated now")
+    parser.add_argument("stack", help="revset of the reviewed stack")
+    parser.add_argument(
+        "--at-op",
+        metavar="OP",
+        default="@",
+        help="Resolve the stack at this jj operation. Search through the current operation for review commits.",
+    )
     args = parser.parse_args()
 
     # Change IDs follow the stack through rewrites, so they also find the
     # commits it consisted of when each review commit was abandoned.
-    changes = ids(f"present({args.stack})", at_op="@", template="change_id")
+    changes = ids(f"present({args.stack})", at_op=args.at_op, template="change_id")
     if not changes:
-        print("Stack not found or empty (merged or abandoned?).", file=sys.stderr)
+        print(
+            "Stack not found or empty. If it was merged or abandoned, "
+            "try --at-op OP with an earlier operation from jj op log.",
+            file=sys.stderr,
+        )
         return 1
     stack = " | ".join(f"change_id({change})" for change in changes)
     candidates = (
@@ -64,6 +74,8 @@ def main() -> int:
     for change in changes:
         evolution = jj(
             "evolog",
+            "--at-op",
+            args.at_op,
             "--no-graph",
             "-r",
             f"change_id({change})",
