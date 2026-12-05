@@ -9,66 +9,98 @@ FINDER = Path(__file__).with_name("find_review_commits.py").resolve()
 
 
 class FindReviewCommitsTest(unittest.TestCase):
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        work = Path(directory.name)
+        config = work / "jj.toml"
+        config.write_text(
+            '[user]\nname = "Test User"\nemail = "test@example.com"\n',
+            encoding="utf-8",
+        )
+        self.repo = work / "repo"
+        self.repo.mkdir()
+        self.env = {**os.environ, "JJ_CONFIG": str(config)}
+        self.jj("git", "init", "--no-colocate")
+        self.jj("describe", "-m", "Stack base")
+        self.jj("new", "-m", "Stack change")
+        self.jj("bookmark", "create", "stack", "-r", "@")
+        self.operation = self.jj("op", "log", "--no-graph", "-n", "1", "-T", "id")
+
+    def jj(self, *args: str) -> str:
+        return subprocess.run(
+            ["jj", "--no-pager", *args],
+            cwd=self.repo,
+            env=self.env,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+
+    def find(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(FINDER), *args, "root()..stack"],
+            cwd=self.repo,
+            env=self.env,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
     def test_review_abandoned_after_selected_operation(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            work = Path(directory)
-            config = work / "jj.toml"
-            config.write_text(
-                '[user]\nname = "Test User"\nemail = "test@example.com"\n',
-                encoding="utf-8",
-            )
-            repo = work / "repo"
-            repo.mkdir()
-            env = {**os.environ, "JJ_CONFIG": str(config)}
+        self.jj("new", "stack")
+        review = self.repo / "review.txt"
+        review.write_text("Initial feedback\n", encoding="utf-8")
+        self.jj("status")
+        self.env["JJ_OP_TIMESTAMP"] = "2001-01-01T00:00:00Z"
+        self.jj("abandon", "@")
+        del self.env["JJ_OP_TIMESTAMP"]
 
-            def jj(*args: str) -> str:
-                return subprocess.run(
-                    ["jj", "--no-pager", *args],
-                    cwd=repo,
-                    env=env,
-                    check=True,
-                    capture_output=True,
-                    text=True,
-                ).stdout
+        first = self.find()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertIn("+Initial feedback\n", first.stdout)
 
-            def find(*args: str) -> subprocess.CompletedProcess[str]:
-                return subprocess.run(
-                    [sys.executable, str(FINDER), *args, "root()..stack"],
-                    cwd=repo,
-                    env=env,
-                    check=False,
-                    capture_output=True,
-                    text=True,
-                )
+        self.jj("undo")
+        review.write_text("Updated feedback\n", encoding="utf-8")
+        self.jj("status")
+        restored = self.find()
+        self.assertEqual(restored.returncode, 0, restored.stderr)
+        self.assertEqual(restored.stdout, "No review commits found.\n")
 
-            jj("git", "init", "--no-colocate")
-            jj("describe", "-m", "Stack change")
-            jj("bookmark", "create", "stack", "-r", "@")
-            operation = jj("op", "log", "--no-graph", "-n", "1", "-T", "id")
+        self.jj("abandon", "@")
+        current = self.find()
+        self.assertEqual(current.returncode, 0, current.stderr)
+        self.assertIn("+Updated feedback\n", current.stdout)
+        self.assertNotIn("+Initial feedback\n", current.stdout)
 
-            jj("new", "stack")
-            (repo / "review.txt").write_text("Review feedback\n", encoding="utf-8")
-            jj("abandon", "@")
+        self.jj("bookmark", "delete", "stack")
+        self.jj("abandon", "@-")
 
-            current = find()
-            self.assertEqual(current.returncode, 0, current.stderr)
-            self.assertIn("+Review feedback\n", current.stdout)
+        missing = self.find()
+        self.assertEqual(missing.returncode, 1, missing.stderr)
+        self.assertIn("--at-op OP", missing.stderr)
 
-            jj("bookmark", "delete", "stack")
-            jj("abandon", "@-")
+        historical = self.find("--at-op", self.operation)
+        self.assertEqual(historical.returncode, 0, historical.stderr)
+        self.assertEqual(historical.stdout, current.stdout)
 
-            missing = find()
-            self.assertEqual(missing.returncode, 1, missing.stderr)
-            self.assertIn("--at-op OP", missing.stderr)
+        missing_operation = "f" * len(self.operation)
+        unknown = self.find("--at-op", missing_operation)
+        self.assertNotEqual(unknown.returncode, 0)
+        self.assertEqual(unknown.stdout, "")
+        self.assertIn(missing_operation, unknown.stderr)
 
-            historical = find("--at-op", operation)
-            self.assertEqual(historical.returncode, 0, historical.stderr)
-            self.assertEqual(historical.stdout, current.stdout)
+    def test_review_rebased_by_abandonment(self) -> None:
+        self.jj("new", "stack")
+        (self.repo / "review.txt").write_text("Review feedback\n", encoding="utf-8")
+        self.jj("abandon", "stack")
+        # Hide the surviving review without an abandonment, so this also
+        # checks that the review change survived the earlier operation.
+        self.jj("squash", "--use-destination-message")
 
-            unknown = find("--at-op", "f" * len(operation))
-            self.assertNotEqual(unknown.returncode, 0)
-            self.assertEqual(unknown.stdout, "")
-            self.assertIn("No operation ID matching", unknown.stderr)
+        result = self.find("--at-op", self.operation)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "No review commits found.\n")
 
 
 if __name__ == "__main__":

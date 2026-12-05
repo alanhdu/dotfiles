@@ -6,7 +6,8 @@
 
 A review commit is one the user made with `jj new <stack commit>`, edited,
 and later abandoned: it was undescribed, non-empty, and childless, its parent
-was in the stack, and it is hidden now. Run from any workspace of the repo:
+was in the stack, and its change is absent from the current view. Run from any
+workspace of the repo:
 
     find_review_commits.py 'trunk()..alan/my-bookmark'
 """
@@ -14,6 +15,12 @@ was in the stack, and it is hidden now. Run from any workspace of the repo:
 import argparse
 import subprocess
 import sys
+
+REVIEW = (
+    '"## review commit " ++ commit_id.short(12) ++ " on "'
+    ' ++ parents.map(|p| p.change_id().short(8) ++ " "'
+    r' ++ p.description().first_line()).join(", ") ++ "\n" ++ diff.git() ++ "\n"'
+)
 
 
 def jj(*args: str) -> str:
@@ -25,18 +32,8 @@ def jj(*args: str) -> str:
     ).stdout
 
 
-def ids(revset: str, *, at_op: str, template: str = "commit_id") -> list[str]:
-    output = jj(
-        "log",
-        "--at-op",
-        at_op,
-        "--no-graph",
-        "-r",
-        revset,
-        "-T",
-        f'{template} ++ "\\n"',
-    )
-    return output.split()
+def log(revset: str, template: str, *, at_op: str = "@") -> str:
+    return jj("log", "--at-op", at_op, "--no-graph", "-r", revset, "-T", template)
 
 
 def main() -> int:
@@ -54,7 +51,9 @@ def main() -> int:
 
     # Change IDs follow the stack through rewrites, so they also find the
     # commits it consisted of when each review commit was abandoned.
-    changes = ids(f"present({args.stack})", at_op=args.at_op, template="change_id")
+    changes = log(
+        f"present({args.stack})", r'change_id ++ "\n"', at_op=args.at_op
+    ).split()
     if not changes:
         print(
             "Stack not found or empty. If it was merged or abandoned, "
@@ -66,70 +65,54 @@ def main() -> int:
     candidates = (
         f"children({stack}) & visible_heads() & description(exact:'') & ~empty()"
     )
-    # A review commit cannot predate the change it reviews, and the op log runs
-    # newest first, so the scan stops at the operation that created the oldest
-    # change. Author timestamps cannot stand in for that: rewrites can reset
-    # them, which would cut the scan off too early.
-    created_at = []
-    for change in changes:
-        evolution = jj(
-            "evolog",
-            "--at-op",
-            args.at_op,
-            "--no-graph",
-            "-r",
-            f"change_id({change})",
-            "-T",
-            'try(self.operation().time().start().utc().format("%s"), "unavailable") ++ "\\n"',
-        ).split()
-        if not evolution or "unavailable" in evolution:
-            print("Stack history unavailable.", file=sys.stderr)
-            return 1
-        created_at.extend(map(int, evolution))
-    created = min(created_at)
+    history = jj(
+        "evolog",
+        "--at-op",
+        args.at_op,
+        "--no-graph",
+        "-r",
+        stack,
+        "-T",
+        r'try(self.operation().id(), "unavailable") ++ "\n"',
+    ).split()
+    if not history or "unavailable" in history:
+        print("Stack history unavailable.", file=sys.stderr)
+        return 1
+
     operations = jj(
         "op",
         "log",
+        "--at-op",
+        "@",
         "--no-graph",
         "-T",
-        'id ++ "\\t" ++ time.start().utc().format("%s") ++ "\\t" ++ description ++ "\\n"',
-    )
+        r'if(description.starts_with("abandon commit"), id ++ "\n")',
+    ).split()
     seen = set()
-    for line in operations.splitlines():
-        operation, started, description = line.split("\t", 2)
-        if int(started) < created:
-            break
-        if not description.startswith("abandon commit"):
+    for operation in operations:
+        before = f"{operation}-"
+        rows = log(
+            candidates, r'separate(" ", commit_id, change_id) ++ "\n"', at_op=before
+        ).splitlines()
+        if not rows:
             continue
-        before = ids(candidates, at_op=f"{operation}-")
-        if not before:
-            continue
-        # Only commits this operation abandoned: one abandoned later by another
-        # kind of operation would otherwise be reported with a stale diff.
-        after = set(ids(candidates, at_op=operation))
-        for commit in before:
-            if commit in after:
+
+        reviews = [row.split() for row in rows]
+        review_changes = " | ".join(f"change_id({change})" for _, change in reviews)
+        # A rebase can hide a commit while leaving its change visible.
+        surviving = set(
+            log(
+                f"{review_changes} | at_operation({operation}, {review_changes})",
+                r'change_id ++ "\n"',
+            ).split()
+        )
+        for commit, change in reviews:
+            if change in surviving or change in seen:
                 continue
-            # A change can be abandoned more than once (e.g. around an undo);
-            # the newest abandonment comes first and holds its final diff.
-            [change] = ids(commit, at_op="@", template="change_id")
-            if change in seen or ids(commit, at_op="@", template="hidden") != ["true"]:
-                continue
+            # Undo can make a change available for another abandonment. The
+            # operation log visits the newer abandonment first.
             seen.add(change)
-            header = jj(
-                "log",
-                "--at-op",
-                f"{operation}-",
-                "--no-graph",
-                "-r",
-                commit,
-                "-T",
-                '"## review commit " ++ commit_id.short(12) ++ " on " ++ parents.map(|p| p.change_id().short(8)'
-                ' ++ " " ++ p.description().first_line()).join(", ") ++ "\\n"',
-            )
-            print(
-                header + jj("diff", "--at-op", f"{operation}-", "--git", "-r", commit)
-            )
+            print(log(commit, REVIEW, at_op=before), end="")
 
     if not seen:
         print("No review commits found.")
