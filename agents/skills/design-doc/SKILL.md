@@ -23,6 +23,8 @@ the decision: an unambiguous change may need under 100 words.
 - **Why change anything.** How the code works today, what is wrong with it, and
   what that costs, grounded in the real code and use cases. A design can only
   be judged against its problems, so the motivation is the last place to cut.
+  - State the problem the design exists to solve. Report anything else you
+    notice in the code in the chat, and keep it out of the document.
   - Assume the reader has not read this part of the code. Introduce each
     existing class or function the design touches with what it does and its
     real signature before relying on its name.
@@ -43,7 +45,9 @@ the decision: an unambiguous change may need under 100 words.
   at its interfaces. For each new or changed one, give:
   - **Its justification.** Which problem or requirement it answers, what a
     caller cannot do without it, and why nothing simpler or already existing
-    does the job. Cut anything that has no such answer.
+    does the job. Cut anything that has no such answer. Before adding an
+    interface, look for an existing one to reuse, change or delete, and name
+    what you looked at.
   - **Its concrete form.** Full signatures with types, data shapes, and a few
     lines of calling code: precise enough to object to a specific choice.
   - **Its room for named future work.** Future work the user names should need
@@ -73,7 +77,8 @@ the decision: an unambiguous change may need under 100 words.
     against it only on evidence you measured, and say so up front.
 - When the end state is too large to land at once, describe intermediate
   milestones we can aim for that implement part (but not the whole) of the
-  design to deliver value incrementally.
+  design to deliver value incrementally. A milestone is a part of this design
+  that merges by itself; measurements, gates and future applications are not.
 
 ## Principles
 
@@ -98,6 +103,8 @@ the decision: an unambiguous change may need under 100 words.
   cause confusion because of how ambiguous they are. Call a component only by
   its own name: never explain it as another component or by a role metaphor,
   because the reader takes every noun literally.
+  - An inherited document is not exempt. On the first pass, list its terms that
+    depart from the glossary and replace them everywhere.
 - Split open questions by who can answer them. Empirical ones (how does X
   work, how fast is Y, what is the prior art) are yours: settle them before
   recommending to avoid wasting the user's time. Questions of values,
