@@ -210,9 +210,18 @@ progress:
 
 ### Coding Style
 
-- Assume valid inputs in internal APIs and let operations fail naturally. Check
-  inputs only where an error would surface far from its cause or results would
-  be silently wrong.
+- Validate external input where it enters the program, such as when parsing
+  files, CLI arguments, or network requests.  Centralize parsing/validation 
+  in one place instead of smearing it throughout the program.
+- Assume valid inputs in library APIs (including public ones) and let
+  operations fail naturally. Check inputs only where an error would surface
+  far from its cause or results would be silently wrong and the check is cheap
+  and reliable.
+  - Prefer using types to make invalid inputs unrepresentable.
+  - Avoid heuristic checks (e.g. object identity checks that are brittle):
+    these tend to be unreliable over time.
+  - Avoid checks that harm performance (e.g. require GPU/CPU syncs, are called
+    an excessive amount of time, etc).
 - Separate a function's semantic blocks with single blank lines, so a reader
   sees its steps before their details.
 - Annotate locals only where the type checker needs it: an annotation a reader
