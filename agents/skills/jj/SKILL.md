@@ -38,6 +38,7 @@ rather than substituting `jj` for `git`.
 | Git command or habit | jj equivalent |
 | --- | --- |
 | `git diff A B` | `jj diff --from A --to B`; don't mix `-r` with `--to`. |
+| Compare two versions of a patch series | `jj interdiff --from A..B --to C..D` compares each series as one combined patch. |
 | `git show R:path` | `jj file show -r R path` for file contents. |
 | `git show R -- path` | `jj diff -r R path` for that revision's patch. |
 | `git grep pattern` | `rg pattern` on disk; `jj file search -r R --pattern pattern` in a revision. |
@@ -57,9 +58,6 @@ rather than substituting `jj` for `git`.
   `--tool :theirs` (side 2) resolves without an editor; don't script it.
 - **Editors.** `squash` and `describe` open an editor without `-m` (or
   `--use-destination-message` for `squash`).
-- **Forcing bookmarks.** "Refusing to move bookmark backwards or sideways" means
-  the target isn't a forward move. Check whether the change was replaced instead
-  of rewritten before passing `--allow-backwards`.
 
 Use the `jj-workspace` skill for isolated work and the `restack` skill for
 reshaping stacks.

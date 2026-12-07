@@ -24,14 +24,15 @@ visible from every workspace; keep file edits in the temporary workspace.
 1. Create a unique temporary directory with
    `mktemp -d "${TMPDIR:-/tmp}/jj-workspace-<slug>.XXXXXX"`. Record the exact
    returned path.
-2. Add the workspace at the base:
+2. Add the workspace in the temporary directory:
 
    ```bash
-   jj workspace add --no-colocate --name <slug> -r '<base>' <path>
+   jj workspace add --no-colocate --name <slug> <path>
    ```
 
-   Use the existing target when continuing a stack; otherwise use the named
-   base or `trunk()`.
+   By default, jj starts at the closest immutable ancestors of the current
+   working copy (configurable with `revsets.workspace-add`). Pass
+   `-r '<base>'` when a specific base was requested or to continue a stack.
    Use `--colocate` instead when Git metadata is needed (Git 2.42+).
 3. Work inside it, following the repository's setup and verification instructions.
 4. Describe the change and confirm with `jj status` that only intended files
