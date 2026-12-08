@@ -14,9 +14,9 @@ underneath them or interrupting their review flow with discussion.
    edits the main workspace. Until they explicitly finish, do not snapshot
    either workspace or rewrite shared history; inspect jj state with
    `--ignore-working-copy`.
-2. Track all incoming feedback in your ledger, retaining its source and
-   resolution across turns. Accept both prompts and review commits containing
-   direct corrections or TODO comments.
+2. Track all incoming feedback in the session task list, retaining its source
+   and resolution across turns. Accept both prompts and review commits
+   containing direct corrections or TODO comments.
 3. While the user is reviewing, you should:
    - Prepare fixes as feedback arrives and continue unfinished work between
      comments.

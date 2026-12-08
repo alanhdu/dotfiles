@@ -41,14 +41,16 @@ it, and the user's message. Refs like `file1:1256` cite JSONL lines; logs are
 under `~/.claude/projects/<cwd-slug>/<session-id>.jsonl` (Claude) and
 `~/.codex/sessions/` (Codex).
 
-Read all of both outputs. The latest failure is the easiest to recall but
-rarely the only one that matters.
+Read all of both outputs. Unless prompted, idnetify failures in the entire
+session, not just the last few turns.
 
 ## 2. Select recommendations
 
 Based on the identified frictions and corrections, suggest changes to:
+
 1. The codebase we are working on: What would you change, given what you learned doing the work?
-  - What unfinished work and/or ledger ledger proposals are there?
+  - What unfinished work is there?
+  - What does improvements have you noted in your `<session>/improvements.md` file?
   - What made the task harder than it needed to be ?
   - What future opportunities to improve the code are there that were
     out-of-scope for this task?

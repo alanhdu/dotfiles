@@ -10,8 +10,9 @@ This avoids me having to hunt down where everything lives after-the-fact.
 
 My prompts often contain several requests, and I steer while work is in
 progress. Requests and requirements are cumulative: new steering adds to them
-unless I explicitly change one. Use a task list or TODO file to record all
-cumulative requests and satisfy the full set before declaring completion.
+unless I explicitly change one. Use a task list (or a TODO file in the session
+folder if your harness does not provide one) to record all cumulative requests
+and satisfy the full set before declaring completion.
 
 While working, if you come across any bugs, missing features, or other oddities
 about the implementation, structure, or workflow, add a concise description of
