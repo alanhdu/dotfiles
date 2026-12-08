@@ -47,6 +47,11 @@ def main() -> int:
         default="@",
         help="Resolve the stack at this jj operation. Search through the current operation for review commits.",
     )
+    parser.add_argument(
+        "--since-op",
+        metavar="OP",
+        help="Search for abandonments after OP in jj operation-log order (exclusive).",
+    )
     args = parser.parse_args()
 
     # Change IDs follow the stack through rewrites, so they also find the
@@ -79,15 +84,22 @@ def main() -> int:
         print("Stack history unavailable.", file=sys.stderr)
         return 1
 
+    operation_filter = 'description.starts_with("abandon commit")'
+    cutoff = None
+    if args.since_op is not None:
+        cutoff = jj("op", "log", "--at-op", args.since_op, "-G", "-n", "1", "-T", "id")
+        operation_filter = f'{operation_filter} || stringify(id) == "{cutoff}"'
+
     operations = jj(
-        "op",
-        "log",
-        "--at-op",
-        "@",
-        "--no-graph",
-        "-T",
-        r'if(description.starts_with("abandon commit"), id ++ "\n")',
+        "op", "log", "--at-op", "@", "-G", "-T", rf'if({operation_filter}, id ++ "\n")'
     ).split()
+    if cutoff is not None:
+        if cutoff not in operations:
+            parser.error(
+                f"--since-op {args.since_op} is absent from the current operation log"
+            )
+        operations = operations[: operations.index(cutoff)]
+
     seen = set()
     for operation in operations:
         before = f"{operation}-"

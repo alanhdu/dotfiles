@@ -60,6 +60,14 @@ class FindReviewCommitsTest(unittest.TestCase):
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertIn("+Initial feedback\n", first.stdout)
 
+        bounded = self.find("--since-op", self.operation[:12])
+        self.assertEqual(bounded.returncode, 0, bounded.stderr)
+        self.assertEqual(bounded.stdout, first.stdout)
+
+        at_cutoff = self.find("--since-op", "@")
+        self.assertEqual(at_cutoff.returncode, 0, at_cutoff.stderr)
+        self.assertEqual(at_cutoff.stdout, "No review commits found.\n")
+
         self.jj("undo")
         review.write_text("Updated feedback\n", encoding="utf-8")
         self.jj("status")
@@ -80,7 +88,7 @@ class FindReviewCommitsTest(unittest.TestCase):
         self.assertEqual(missing.returncode, 1, missing.stderr)
         self.assertIn("--at-op OP", missing.stderr)
 
-        historical = self.find("--at-op", self.operation)
+        historical = self.find("--at-op", self.operation, "--since-op", self.operation)
         self.assertEqual(historical.returncode, 0, historical.stderr)
         self.assertEqual(historical.stdout, current.stdout)
 
