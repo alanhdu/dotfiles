@@ -50,7 +50,8 @@ def main() -> int:
     parser.add_argument(
         "--since-op",
         metavar="OP",
-        help="Search for abandonments after OP in jj operation-log order (exclusive).",
+        help="Search for abandonments after OP in operation-log order (exclusive). "
+        "Defaults to the earliest stack operation when its history is available.",
     )
     args = parser.parse_args()
 
@@ -70,35 +71,49 @@ def main() -> int:
     candidates = (
         f"children({stack}) & visible_heads() & description(exact:'') & ~empty()"
     )
-    history = jj(
-        "evolog",
-        "--at-op",
-        args.at_op,
-        "--no-graph",
-        "-r",
-        stack,
-        "-T",
-        r'try(self.operation().id(), "unavailable") ++ "\n"',
-    ).split()
-    if not history or "unavailable" in history:
-        print("Stack history unavailable.", file=sys.stderr)
-        return 1
-
-    operation_filter = 'description.starts_with("abandon commit")'
-    cutoff = None
     if args.since_op is not None:
-        cutoff = jj("op", "log", "--at-op", args.since_op, "-G", "-n", "1", "-T", "id")
-        operation_filter = f'{operation_filter} || stringify(id) == "{cutoff}"'
+        boundary_operations = {
+            jj("op", "log", "--at-op", args.since_op, "-G", "-n", "1", "-T", "id")
+        }
+    else:
+        boundary_operations = set(
+            jj(
+                "evolog",
+                "--at-op",
+                args.at_op,
+                "--no-graph",
+                "-r",
+                stack,
+                "-T",
+                r'try(self.operation().id(), "unavailable") ++ "\n"',
+            ).split()
+        )
 
-    operations = jj(
-        "op", "log", "--at-op", "@", "-G", "-T", rf'if({operation_filter}, id ++ "\n")'
-    ).split()
-    if cutoff is not None:
-        if cutoff not in operations:
-            parser.error(
-                f"--since-op {args.since_op} is absent from the current operation log"
-            )
-        operations = operations[: operations.index(cutoff)]
+    operation_log = jj(
+        "op",
+        "log",
+        "--at-op",
+        "@",
+        "-G",
+        "-T",
+        r'id ++ if(description.starts_with("abandon commit"), " abandon") ++ "\n"',
+    )
+    operations = []
+    for line in operation_log.splitlines():
+        operation, _, abandonment = line.partition(" ")
+        # Use operation-log order across all stack changes. Missing or
+        # unavailable operation IDs leave us scanning the full retained log.
+        if operation in boundary_operations:
+            boundary_operations.remove(operation)
+            if not boundary_operations:
+                break
+        if abandonment:
+            operations.append(operation)
+
+    if args.since_op is not None and boundary_operations:
+        parser.error(
+            f"--since-op {args.since_op} is absent from the current operation log"
+        )
 
     seen = set()
     for operation in operations:

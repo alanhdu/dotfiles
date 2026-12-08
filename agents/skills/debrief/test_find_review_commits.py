@@ -76,6 +76,7 @@ class FindReviewCommitsTest(unittest.TestCase):
         self.assertEqual(restored.stdout, "No review commits found.\n")
 
         self.jj("abandon", "@")
+        self.jj("describe", "stack", "-m", "Stack change after review")
         current = self.find()
         self.assertEqual(current.returncode, 0, current.stderr)
         self.assertIn("+Updated feedback\n", current.stdout)
@@ -92,11 +93,53 @@ class FindReviewCommitsTest(unittest.TestCase):
         self.assertEqual(historical.returncode, 0, historical.stderr)
         self.assertEqual(historical.stdout, current.stdout)
 
+        inferred_historical = self.find("--at-op", self.operation)
+        self.assertEqual(inferred_historical.returncode, 0, inferred_historical.stderr)
+        self.assertEqual(inferred_historical.stdout, current.stdout)
+
         missing_operation = "f" * len(self.operation)
         unknown = self.find("--at-op", missing_operation)
         self.assertNotEqual(unknown.returncode, 0)
         self.assertEqual(unknown.stdout, "")
         self.assertIn(missing_operation, unknown.stderr)
+
+    def test_review_on_imported_stack_change(self) -> None:
+        self.repo = self.repo.with_name("imported")
+        self.repo.mkdir()
+        git = ["git", "-c", "user.name=Test User", "-c", "user.email=test@example.com"]
+        git_env = {
+            **os.environ,
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_CONFIG_NOSYSTEM": "1",
+        }
+        for args in [
+            ["init", "--quiet"],
+            ["commit", "--quiet", "--allow-empty", "-m", "Imported stack base"],
+        ]:
+            subprocess.run(
+                [*git, *args],
+                cwd=self.repo,
+                env=git_env,
+                check=True,
+                capture_output=True,
+            )
+        self.jj("git", "init", "--colocate")
+        import_operation = self.jj("op", "log", "--no-graph", "-n", "1", "-T", "id")
+
+        (self.repo / "review.txt").write_text(
+            "Feedback on imported change\n", encoding="utf-8"
+        )
+        self.jj("abandon", "@")
+        self.jj("describe", "-m", "Stack change")
+        self.jj("bookmark", "create", "stack")
+
+        inferred = self.find()
+        self.assertEqual(inferred.returncode, 0, inferred.stderr)
+        self.assertIn("+Feedback on imported change\n", inferred.stdout)
+
+        explicit = self.find("--since-op", import_operation)
+        self.assertEqual(explicit.returncode, 0, explicit.stderr)
+        self.assertEqual(explicit.stdout, inferred.stdout)
 
     def test_review_rebased_by_abandonment(self) -> None:
         self.jj("new", "stack")

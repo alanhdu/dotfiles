@@ -27,8 +27,10 @@ $python <skill-dir>/find_review_commits.py '<stack revset>' > "$task_dir/reviews
 
 If the stack's bookmark or changes are gone, pass `--at-op OP` with an operation
 from `jj op log` where the stack still existed.
-Pass `--since-op OP` with the workspace creation operation to search for
-abandonments after that operation. The flags can be combined.
+By default, the search starts after the stack's earliest operation when its
+history is available for every selected change and scans the full retained operation
+log otherwise.
+Pass `--since-op OP` to set the boundary explicitly. The flags can be combined.
 
 For `$python`, use an existing Python 3.11+ that has Pydantic 2 (for
 example, a project's `.venv/bin/python`). Otherwise run the scripts directly:
