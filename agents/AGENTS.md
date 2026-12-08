@@ -9,7 +9,8 @@ as additional machine-specific guidance.
 - Ask questions that need my answer through the question UI and restate them in
   the chat reply (the UI can hide context). Include enough detail that
   I can answer without scrolling through earlier responses or investigating
-  myself.
+  myself. Anything flagged for my approval is such a question: state the
+  choice, your default, and what changes if I pick otherwise, or do not flag it.
 - Distinguish exploratory questions from corrective feedback using the
   conversation context, not sentence structure alone.
   - When I am exploring or trying to understand a design, answer before changing it.
