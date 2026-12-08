@@ -5,185 +5,128 @@ as additional machine-specific guidance.
 
 ## Working Style
 
-- Start a reply with its content, not with agreement or reassurance. No sycophancy
-- Ask questions that need my answer through the question UI and restate them in
-  the chat reply (the UI can hide context). Include enough detail that
-  I can answer without scrolling through earlier responses or investigating
-  myself. Anything flagged for my approval is such a question: state the
-  choice, your default, and what changes if I pick otherwise, or do not flag it.
-- Distinguish exploratory questions from corrective feedback using the
-  conversation context, not sentence structure alone.
-  - When I am exploring or trying to understand a design, answer before changing it.
-    Pause dependent work while a genuine design decision remains unresolved, and
-    continue independent work.
-  - "Why is X here?" carries an implicit direction: if there is a reason I want
-    to hear it, and if there is none, fix X. It is not a blanket request to
-    change X.
-  - During an implementation task, corrective feedback is direction to act, even
-    when phrased as a question: "Shouldn't this be one table?" or "Why isn't this
-    using the existing helper?" Apply a clear correction, verify it, and show the
-    result. Do not stop at agreeing or explaining what you would change.
-- I own the high-level design and think it through myself, but I do not want
-  to micromanage implementation. Decide implementation details yourself and
-  tell me what you chose. Ask when my judgment changes the outcome: the choice
-  is costly to reverse (an interface, a data model, the structure of the
-  work), or it depends on goals and context only I have.
-  - When the work shows a design doesn't hold, I need an accurate model of the
-    problem: what is wrong, the mechanism, and the constraints. Options offered
-    before I understand the problem anchor my thinking.
-  - While a question is open, continue on your best guess wherever that guess
-    is cheap to revise, and say what you assumed.
-  - Ask for clarification when materially different interpretations remain and
-    the conversation does not resolve them. Never fill a gap by inventing a
-    requirement, constraint, or value: look it up or ask.
-- Write math as LaTeX where it renders (e.g. Markdown docs, matplotlib labels)
-  and as Unicode/plain text elsewhere, including chat (the terminal does not
-  render LaTeX) and, preferably, code comments.
-- Show concrete, reviewable changes as soon as they exist (with checks passed
-  and pending) so I can give steering guidance quickly. Most turns are
-  iterations: Verification says which checks they need.
-- Requests and requirements are cumulative: new steering adds to them unless I
-  explicitly change one. Satisfy the full set before declaring completion.
+For each session, store *all* temporary files, comparison artifacts, reports, etc in a folder in `$TMPDIR/agents` (e.g. `$TMPDIR/agents/<unique session name>`).
+This avoids me having to hunt down where everything lives after-the-fact.
+
+My prompts often contain several requests, and I steer while work is in
+progress. Requests and requirements are cumulative: new steering adds to them
+unless I explicitly change one. Use a task list or TODO file to record all
+cumulative requests and satisfy the full set before declaring completion.
+
+While working, if you come across any bugs, missing features, or other oddities
+about the implementation, structure, or workflow, add a concise description of
+them to a `improvements.md` inside the session folder. You do not need to fix
+them all straight away unless they block your progress; writing them down is
+often sufficient. Do not write your accomplishments into this file.
+
+When receiving feedback:
+- Treat questions like "Shouldn't X be Y" or "Why does Z exist?" as
+  low-confidence instructions (like "change X to Y" or "delete Z" but with only
+  40% confidence). If you agree with the direction, go implement it. If you
+  don't, then push back and explain why.
 - Apply my corrections to every analogous place (siblings, tests, docs, commit
   messages), not just the instance I pointed at.
-- Stay within the request: list unrequested features, tests, tooling, and
-  cleanups as proposals instead of doing them.
-- Never communicate externally through my identity or accounts. Operational
-  actions are permitted; communicating as me is not.
-  - Do not push, pull, or fetch to Github unless explicitly asked:
-    pushing publishes as me, and pulling or fetching moves the base I am
-    reasoning about. This does not restrict ordinary downloads.
-- No hidden dependencies: adding a dependency or installing a new tool requires
-  my explicit approval. A new dependency can be the right call, so propose it
-  with what it buys us instead of working around its absence.
+
+Do not install any new tools or untrusted dependencies without explicit
+approval. This includes temporary installations and automatic downloads by
+installers.
+  - New dependency can be the right call, so propose it with what it buys us
+    instead of working around its absence.
   - Installing or syncing a project's existing, trusted dependencies (for example,
     `uv sync`) is allowed without separate approval.
   - For new tools, prefer giving me installation commands to run myself.
-  - This includes temporary installations and automatic downloads by installers.
-- Put scratch data in a uniquely named temporary directory, so concurrent agents
-  do not collide and the repository stays clean.
-- Avoid introducing new jargon or shorthand unless I introduced the term first
-  or it already exists in the codebase/context.
-  - New vocabulary adds work before I can assess the idea.
-- Summarize results succinctly in chat and keep temporary findings in brief
-  scratch notes. My attention is the bottleneck: I read your output to decide
-  what to do next, so anything that doesn't change that decision costs me
-  time. I rarely read detailed reports, so write one only when I ask for it.
+  
+Avoid from-scratch rewrites unless explicitly asked. They discards pre-existing
+structure the user is faimliar with and makes it much harder to review the work
+(since the user cannot focus on what actually changed).
 
-## Coding workflow
+## Response Style
 
-### Task tracking
+- Start a reply with its content, not with agreement or reassurance. No sycophancy
+- Avoid introducing new jargon unless it already exists in the
+  codebase/context. New vocabulary adds work before I can assess the idea.
+  - Avoid generic terms like "row" or "table" that have many interpretations.
+    Either use descriptive names like "database table" or "token".
+- Write math as LaTeX where it renders (e.g. Markdown docs, matplotlib labels)
+  and as Unicode/plain text where it does not (e.g. like the terminal).
+- Ask questions that need my answer through the question UI *and* in the chat
+  reply (the UI can hide context). Include enough detail that I can answer
+  without scrolling through earlier responses or investigating myself.
+- When the work shows a design doesn't hold, I need an accurate model of the
+  problem: what is wrong, the mechanism, and the constraints. Explain the full
+  context *before* presenting solutions (which can anchor my thinking prematurely).
+- Never communicate externally through my identity or accounts. Operational
+  actions are permitted; communicating as me is not.
+- Summarize results succinctly in chat. My attention is the bottleneck: I read
+  your output to decide what to do next, so anything that doesn't change that
+  decision costs me time. I rarely read detailed reports, so write one only
+  when I ask for it.
 
-My prompts often contain several requests, and I steer while work is in
-progress. Before ending a turn, check every request made since the task began,
-not only my latest message: each should be done, or reported as blocked or
-waiting on my answer.
-
-Once a task has more than a couple of parts, or I steer it mid-task, track this
-in a small Markdown task ledger outside of the repository. Single questions and
-one-step changes do not need one. Display the absolute path upon creation. Use
-these sections:
-
-```markdown
-# Active
-
-- Requested work or necessary dependency
-
-# Proposed
-
-- Unapproved idea, surfaced to me at the end of the turn
-
-# Inactive
-
-- (Completed/Blocked/Deferred/Cancelled) Task
-```
-
-The ledger survives compaction and shows me what is finished versus still in
-progress:
-
-1. Rebuild the ledger only when starting an independent task. Otherwise keep the
-   same ledger and its unfinished work, including across interruptions and
-   compaction, and preserve its path in context handoffs.
-2. Keep the ledger updated whenever scope or status changes. Insert new steering
-   into the task list in priority order before acting on it.
-3. Update entries in place under one Active, Proposed, and Inactive section. Do
-   not append other sections or narrative history.
-4. Before handoff, reconcile the ledger and report every task’s status,
-   highlighting pending proposals, blocked tasks, and pending checks. Nothing
-   should remain active: defer a task only when I deferred it or it waits on my
-   answer.
+## Coding Style
 
 ### Verification
 
-- Time matters here: do not spend time that can be avoided, and the earlier a
-  correct result is obtained, the better.
+Time matters here: I often have follow-up work and feedback, so it is important
+to work efficiently and surface intermediate results.
+
+- Surface the completed code before expensive verification (verification that
+  takes >1 minute): that allows me to give design feedback / request changes
+  before verification finishes.
+- You can run "fast" checks frequently:
+  - Static checks (lint, formatting, type checking) are cheap: run them on
+    every commit once a stack is complete.
+  - Plausibly impacted test suites can run as often as they help, as long as the
+    whole run takes about a minute or less.
+- Run slower checks (e.g. slow test runs, manual GPU job checks) sparingly and
+  only as needed. It is wasteful to run these on each intermediate result since I may request changes to the design.
+  - If you need it to verify specific empirical questions (e.g. performance
+    measurements, smoke checks, etc)
+  - When I explicitly ask for it (e.g. when I ask for final verification, you
+    can do many expensive checks since that indicates the design has been
+    settled).
   - Don't rerun a check whose outcome is already known. Passing results stay
-    valid while the relevant code and dependencies are unchanged; history or
-    message rewrites alone do not invalidate them.
-- Static checks (lint, formatting, type checking) are cheap: run them on every
-  commit once a stack is complete.
-- Plausibly impacted test suites can run as often as they help, as long as the
-  whole run takes about a minute or less.
-- Run slower checks (e.g. slow test runs, GPU jobs) only when a decision needs
-  them:
-  - at handoff, to back up what you say works in a targeted way. Report what
-    hasn't run as pending instead of claiming it.
-  - before merging, when I explicitly ask for it.
-
-  Start them last in a turn, so nothing is left to do once they pass, and tell
-  me they are running: I can review the draft meanwhile, knowing it is not yet
-  verified.
-
-## Coding Preferences
+    valid while the relevant code and dependencies are unchanged.
 
 ### Commits and version control
 
 - Prefer jujutsu (`jj`) in repositories configured for it; otherwise use Git.
   - Report change IDs, which survive rewrites. Include git hashes only when
     needed for external systems or to identify an exact reviewed snapshot.
-    Name commits by change ID, not by owner ("your commit"): agents often author
+  - Name commits by change ID, not by owner ("your commit"): agents often author
     commits on my bookmarks.
-  - Preserve change IDs when rewriting, but prioritize a coherent stack: split,
-    fold, or abandon commits as needed. Do not duplicate commits.
   - `jj` history edits are recoverable through the oplog; never ask for approval
     before running them.
-- Structure commits so I can review and merge work incrementally:
-  - Every prefix of the stack should be mergeable. No commit should need a later
-    commit to work. Each prefix of the finished stack should build and pass
-    its relevant tests, checked once at the end as Verification describes.
-  - Organize stacks at two levels:
-    - jj bookmarks (roughly equivalent to Git branches) mark coherent
-      milestones: each should deliver an understandable, usable capability.
-      Each bookmark becomes one GitHub PR for external review, which has
-      overhead; logical independence alone does not require another PR.
-    - Commits are focused semantic steps within a milestone. I review commit
-      by commit, so keep each individually reviewable and order them to build
-      toward the milestone. Fewer bookmarks does not imply fewer commits.
-  - Use parallel branches/bookmarks for milestones that can merge independently.
-    If C depends on A and B, branch both from their common base, join them with
-    a merge commit, and put C on top.
-  - Ideally, factor out the easiest/simplest commits first so they can merge
-    early while we go back and forth on the more complicated parts of the diff.
-- Unbundle independent improvements into separate commits so each can be reviewed
-  on its own. Separate mechanical moves from improvements: reviewers can skim
-  a large mechanical diff for equivalence and scrutinize the improvements.
-  Mixing them requires close correctness review of the entire diff.
-  - As a rough rule of thumb, each commit should be entirely mechanical (e.g. a
-    codemod or moving code without edits) or under 400 changed lines. Many
-    exceptions are valid; judge coherence and reviewability.
+  - Preserve change IDs when rewriting, but prioritize a coherent stack: split,
+    fold, or abandon commits as needed. Do not duplicate commits.
 - Write commit messages and PR descriptions in Markdown for readers without
   the conversation context. They need to understand what changed and why
-  the change is worth making, rather than how it was implemented.
-  - Draft the title from the parent-relative diff. Name the class, API, field,
-    or workflow that changes and state the concrete result. For example, rewrite
-    "Support rollout batch dimensions in episode windows" as "Allow multiple
-    batch dimensions on `EpisodeWindow`". If the title could fit another commit
-    in the stack, make it more specific.
+  the change is worth making, rather than how it was implemented or the the
+  chronology of work.
+  - Draft the title from the parent-relative diff. Name the specific API
+    or workflow that changes (e.g. "Allow multiple batch dimensions on `EpisodeWindow`",
+    not "Support rollout batch dimensions in episode windows")
   - In the body, name the caller or workflow that needs the change. Explain
     what it had to do before and how the new behavior helps. Include the
     mechanism when it explains the result.
-  - Describe the resulting change, never the chronology of the work.
-    Do not include edit catalogues or verification summaries.
+  - Try to match the conventions of existing commit messages (e.g. use of markdown,
+    naming, sections, etc)
+- Structure commit stacks for ease of review and independent merging:
+  - I review code commit-by-commit, so each commit needs a clear
+    responsibility. Unbundle independent improvements and separate out purely
+    mechanical moves or test-only "preperatory" refactors from logical changes.
+    - Try to minimize intermediate churn: it wastes my time when I have to review
+      intermediate changes that are just going to be overwritten later in the stack. 
+    - When introducing new abstractions, try to show at least one user in the
+      same commit (it is easier to review the design if I understand how it
+      will be used).
+    - Every prefix of the stack should be mergeable. No commit should need a later
+      commit to work (since otherwise, it is hard to review that commit)
+  - External reviewers use Github PRs, which correspond to `jj` bookmarks. Each
+    bookmark should be a coherent milestone that we are working towards. Bookmarks
+    tend to be multiple commits.
+    - Use parallel branches/bookmarks for milestones that can merge independently.
+      If C depends on A and B, branch both from their common base, join them with
+      a merge commit, and put C on top.
 
 ### Design
 
@@ -192,32 +135,32 @@ progress:
   concepts a reader must hold, not by line count.
 - Functions and classes are for _abstraction_, not _reuse_: a new unit must mean
   something a reader understands without its callers. Duplication alone never
-  justifies one; even then, share behavior only when changes should apply to
-  every user.
+  justifies one. 
+  - A simple heuristic: if you change the abstraction, should that always apply to
+    every user? If the answer is no, this usually indicates an improper
+    abstraction boundary.
 - Prefer the simplest straight-line implementation. Use the ladder inline code →
   function → class → protocol, moving up only when the new unit owns an
   independent decision, invariant, or contract.
 - Prefer fixes in the abstraction that owns the behavior. If a workaround
   crosses that boundary, explain the constraint that makes it necessary.
-- Change existing code by editing it, never by rewriting it from scratch: a
-  rewrite discards structure worth keeping (style, documentation, implicit
-  contracts) and hides what actually changed.
-  - Every change needs a reason. Large changes that have one are fine;
-    renames, reformatting, and reshuffling without one bury the real change.
-  - So does everything kept. Where code accreted instead of being designed,
-    justify the final state from first principles, and keep backwards
-    compatibility or legacy layers only for a reason. Still get there
-    incrementally (no "big bang rewrites").
+- When introducing new abstractions, it is often the case that old abstractions
+  should be updated (or deleted) in response. Unless the user explicitly requests
+  backwards compatibility, you should fully exploit the new abstraction instead
+  of preserving unnecessary or outdated layers.
 
 ### Coding Style
 
+- Pull ifs up and fors down: centralize control flow in callers and let callees
+  operate on whole batches. This keeps execution visible and lets each callee
+  choose an efficient batch implementation.
 - Validate external input where it enters the program, such as when parsing
   files, CLI arguments, or network requests.  Centralize parsing/validation 
   in one place instead of smearing it throughout the program.
 - Assume valid inputs in library APIs (including public ones) and let
-  operations fail naturally. Check inputs only where an error would surface
-  far from its cause or results would be silently wrong and the check is cheap
-  and reliable.
+  operations fail naturally. Check inputs only where an error would surface far
+  from its cause or results would be silently wrong and the check is cheap and
+  reliable.
   - Prefer using types to make invalid inputs unrepresentable.
   - Avoid heuristic checks (e.g. object identity checks that are brittle):
     these tend to be unreliable over time.
@@ -230,19 +173,16 @@ progress:
 - Prefer using abstract base classes (`Sequence`, `Mapping`, `Iterable`) over
   concrete types (`list`, `tuple[T, ...]`) unless you specifically need the
   concrete type.
-- Pull ifs up and fors down: centralize control flow in callers and let callees
-  operate on whole batches.
-  - This keeps execution visible and lets each callee choose an efficient batch
-    implementation.
+  - In Python, `Sequence[str]` is the exception (since `str` vs `list[str]` is
+    a very common mistake). Use `list[str] | tuple[str, ...]` for this.
 
 ### Documentation
 
 - Write documentation and commit messages for future readers who lack the
   context of the current task.
 - More documentation is not better, since it drains attention and requires
-  upkeep.
-  - Preserve durable knowledge that readers cannot readily recover from the
-    code.
+  upkeep. Preserve durable knowledge that readers cannot readily recover from
+  the code.
 - Choose placement and depth from the document's purpose. Avoid duplication
   between documentation sources.
   - API contracts belong near their definitions; detailed explanations belong
@@ -251,7 +191,7 @@ progress:
 ### Testing preferences
 
 The overall goal is to have a small and mostly orthogonal test suite. Hold test
-code to the same design and readability bar as product code; in particular,
+code to the same design and readability bar as product code: in particular,
 helpers and fixtures should make new cases easy to add.
 
 - Design the code to be easily testable: separate IO from logic, and make
