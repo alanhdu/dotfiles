@@ -85,11 +85,21 @@ the decision: an unambiguous change may need under 100 words.
 - The user often reads the design doc days later, when the code, doc history,
   and conversation are out of context. Ensure the design doc makes sense
   stand-alone.
-  - Describe decisions, not edits. The code moves quickly, so anything that
-    mirrors it (lists of files, call sites, lines to change) goes stale within
-    days, and an implementer finds it faster by reading the code. Focus on what
-    lasts: the intended interfaces, given as signatures and data shapes, and
-    the constraints that are not visible in the code.
+- Write the design, not the implementation. A competent agent will implement
+  it with the code in front of them and will know more than you do now, so
+  prescribing how to write it constrains them with guesses that go stale
+  within days.
+  - In the design: the interfaces the user controls (signatures, data shapes,
+    which component owns which state or decision), the behavior a caller can
+    observe, and constraints the code does not show. A new function other
+    components call is such an interface even when it is not public API.
+  - Not in the design: how it is tested or verified, what it logs, private
+    helpers, and lists of files, call sites or lines to change. A guarantee
+    the design must keep (cached scores differ from uncached ones only by
+    floating-point rounding) is a requirement and stays; how it is tested
+    does not.
+  - Error behavior belongs only when a caller would design around it. State
+    it as one line of behavior and follow the coding guidance.
 - The user iterates on these documents over many turns. Report what changed in
   chat instead of pasting the document.
   - A changed decision should reach every passage that relied on the old one
@@ -112,10 +122,10 @@ the decision: an unambiguous change may need under 100 words.
   of guessing, and clarify an ambiguous request before designing around one
   reading of it. Ask only questions whose answer changes this design; how its
   consumers adapt is their business.
-  - Measurements are useful when they resolve a design tension or answer a
-    specific question. Where the choice hinges on an empirical fact, measure it
-    so the user is not handed an unknown. Benchmarking for completeness or "just
-    in case" delays the document without changing the choice.
+  - Every number and every "unclear" in the document is either measured or
+    stated as unknowable with the reason. If a job of under an hour would
+    settle it, run the job before handing the document over. Skip only
+    measurements whose result would change nothing in the document.
 - Work from the merged code and what the user gives you. Do not read their other
   design documents for content: some are stale, and some were deliberately
   abandoned or never implemented. Do not describe their in-progress
