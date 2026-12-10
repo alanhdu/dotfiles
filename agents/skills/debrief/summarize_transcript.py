@@ -90,7 +90,11 @@ class ToolOutput(BaseModel):
 class Record(BaseModel):
     type: str
     payload: dict[str, JsonValue] = Field(
-        default_factory=dict, validation_alias=AliasChoices("payload", "message")
+        default_factory=dict,
+        validation_alias=AliasChoices("payload", "message", "attachment"),
+    )
+    origin_kind: str | None = Field(
+        default=None, validation_alias=AliasPath("origin", "kind")
     )
     is_meta: bool = Field(default=False, alias="isMeta")
     is_summary: bool = Field(default=False, alias="isCompactSummary")
@@ -159,23 +163,45 @@ def output_error(value: JsonValue) -> bool:
 
 def read_file(path: Path, provider: str, *, file_label: str) -> list[Entry]:
     entries = []
+    wanted = ("response_item",) if provider == "codex" else ("user", "assistant")
     for line, raw in enumerate(path.read_text().split("\n"), 1):
         if not raw.strip():
             continue
         ref = f"{file_label}:{line}"
         try:
             record = Record.model_validate_json(raw)
-            wanted = (
-                ("response_item",) if provider == "codex" else ("user", "assistant")
-            )
-            if record.type not in wanted:
+            if record.type in wanted:
+                node = item(record.payload)
+            elif provider == "claude" and record.type == "attachment":
+                # Mid-turn steering is delivered as an attachment. The queue
+                # operations also log it, but do not represent a delivery.
+                match record.payload:
+                    case {
+                        "type": "queued_command",
+                        "origin": {"kind": "human"},
+                        "prompt": prompt,
+                    }:
+                        node = Message.model_validate(
+                            {"role": "user", "content": prompt}
+                        )
+                    case _:
+                        continue
+            else:
                 continue
-            node = item(record.payload)
             role = ""
             if isinstance(node, Message):
                 if node.channel == "analysis":
                     continue
-                role = "context" if record.is_meta or record.is_summary else node.role
+                is_claude_nonhuman_input = (
+                    provider == "claude"
+                    and node.role == "user"
+                    and record.origin_kind not in (None, "human")
+                )
+                role = (
+                    "context"
+                    if record.is_meta or record.is_summary or is_claude_nonhuman_input
+                    else node.role
+                )
                 blocks = node.content
             else:
                 blocks = [node]
