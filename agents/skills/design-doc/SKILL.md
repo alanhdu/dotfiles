@@ -14,9 +14,10 @@ your work: show enough of the design space that the user understands the
 choices in it, then be opinionated about which option is best and why (and what
 would change your mind).
 
-[TEMPLATE.md](TEMPLATE.md), in the same directory as this file, gives the usual
-sections. Add or drop sections as the design needs, and let the length follow
-the decision: an unambiguous change may need under 100 words.
+Start each new design doc from [TEMPLATE.md](TEMPLATE.md).
+Preserve the template's headings and their order when drafting or revising.
+Omit a heading only when the template or the user explicitly allows it.
+Scale the amount of prose to the decision.
 
 ## What the reader needs
 
