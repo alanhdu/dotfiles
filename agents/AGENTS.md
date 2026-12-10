@@ -6,7 +6,8 @@ as additional machine-specific guidance.
 ## Working Style
 
 For each session, store *all* temporary files, comparison artifacts, reports, etc in a folder in `$HOME/agents/sessions` (e.g. `$HOME/agents/sessions/<unique session name>`).
-This avoids me having to hunt down where everything lives after-the-fact.
+When available, record the harness and conversation ID in the session folder's
+`session.json` using `harness` and `conversation_id`, so cleanup can verify activity.
 
 My prompts often contain several requests, and I steer while work is in
 progress. Requests and requirements are cumulative: new steering adds to them
