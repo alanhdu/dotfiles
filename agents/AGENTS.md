@@ -5,7 +5,7 @@ as additional machine-specific guidance.
 
 ## Working Style
 
-For each session, store *all* temporary files, comparison artifacts, reports, etc in a folder in `$TMPDIR/agents` (e.g. `$TMPDIR/agents/<unique session name>`).
+For each session, store *all* temporary files, comparison artifacts, reports, etc in a folder in `$HOME/agents/sessions` (e.g. `$HOME/agents/sessions/<unique session name>`).
 This avoids me having to hunt down where everything lives after-the-fact.
 
 My prompts often contain several requests, and I steer while work is in
@@ -18,7 +18,8 @@ While working, if you come across any bugs, missing features, or other oddities
 about the implementation, structure, or workflow, add a concise description of
 them to a `improvements.md` inside the session folder. You do not need to fix
 them all straight away unless they block your progress; writing them down is
-often sufficient. Do not write your accomplishments into this file.
+often sufficient. Leave out your own mistakes, anything reported elswhere (e.g.
+a PR review comment), or your accomplishments.
 
 When receiving feedback:
 - Treat questions like "Shouldn't X be Y" or "Why does Z exist?" as

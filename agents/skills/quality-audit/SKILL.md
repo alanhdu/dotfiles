@@ -34,8 +34,9 @@ Honor the requested code and review dimensions. Distinguish:
   aggregate diff.
 
 For an unspecified change review, default to the local stack relative to the
-configured trunk, including pending working-copy changes. Resolve revisions
-locally; do not fetch for an audit. In Git, capture relevant staged, unstaged,
+configured trunk, including pending working-copy changes. When a requested
+revision is not local (for example, a colleague's PR), fetch only that branch
+or PR head, not the whole remote. In Git, capture relevant staged, unstaged,
 and untracked changes; in jj, snapshot pending changes before pinning revisions.
 
 Assign reviewers repository paths, commits, or commit ranges. Pin revisions

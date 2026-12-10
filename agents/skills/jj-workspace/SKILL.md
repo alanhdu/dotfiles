@@ -23,8 +23,7 @@ visible from every workspace; keep file edits in the temporary workspace.
 
 1. Create a unique workspace directory with
    `mktemp -d "<session_dir>/jj-workspace-<slug>.XXXXXX"`, where `session_dir`
-   is the session folder under `${TMPDIR:-/tmp}/agents`. Record the exact
-   returned path.
+   is the session's scratch folder. Record the exact returned path.
 2. Add the workspace in the temporary directory:
 
    ```bash
