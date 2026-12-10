@@ -103,9 +103,11 @@ Scale the amount of prose to the decision.
     it as one line of behavior and follow the coding guidance.
 - The user iterates on these documents over many turns. Report what changed in
   chat instead of pasting the document.
-  - A changed decision should reach every passage that relied on the old one
-    (a formula, a signature, a table cell), so no stale information is left
-    for an implementer to follow.
+  - The document is one argument: these problems, therefore these changes.
+    A changed decision should reach everything that relied on the old one,
+    from the problem that motivated it down to a signature or a table cell.
+    After a revision the document should read as if written in one pass
+    for the current decision.
   - Passages the change does not affect should stay as they were, so the
     user's acceptance of them is not invalidated.
 - Use the codebase's vocabulary, one noun per concept, and define each in the
