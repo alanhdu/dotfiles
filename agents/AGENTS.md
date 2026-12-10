@@ -91,6 +91,9 @@ to work efficiently and surface intermediate results.
     settled).
   - Don't rerun a check whose outcome is already known. Passing results stay
     valid while the relevant code and dependencies are unchanged.
+- When I ask for "final verification": I mean that you should run any expensive
+  checks, manual checks, GPU jobs, etc that are not automatically run in CI.
+  Leave CI monitoring to me unless explicitly asked.
 
 ### Commits and version control
 
