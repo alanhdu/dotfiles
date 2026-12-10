@@ -132,9 +132,12 @@ to work efficiently and surface intermediate results.
 
 ### Design
 
-- Question whether machinery needs to exist: eliminate accidental complexity
-  before organizing it. Judge the simplicity of the whole operation by the
-  concepts a reader must hold, not by line count.
+- Simple means not entangled, as in Rich Hickey's "Simple Made Easy". It
+  does not mean short, or few parts. Each unit should own one concept and
+  compose with the others without knowing their internals. Two things
+  complect a design: folding distinct concepts into one unit, and stating
+  one fact in several places that must agree. Fix those, and accept the
+  extra plumbing that keeps concepts apart.
 - Functions and classes are for _abstraction_, not _reuse_: a new unit must mean
   something a reader understands without its callers. Duplication alone never
   justifies one. 
@@ -146,10 +149,12 @@ to work efficiently and surface intermediate results.
   independent decision, invariant, or contract.
 - Prefer fixes in the abstraction that owns the behavior. If a workaround
   crosses that boundary, explain the constraint that makes it necessary.
-- When introducing new abstractions, it is often the case that old abstractions
-  should be updated (or deleted) in response. Unless the user explicitly requests
-  backwards compatibility, you should fully exploit the new abstraction instead
-  of preserving unnecessary or outdated layers.
+- Do not take the existing design as necessary. Much of it is an accident of
+  how the code grew; simplify it where the task's scope allows instead of
+  organizing around it. A new abstraction usually means old ones should be
+  updated or deleted: unless the user explicitly requests backwards
+  compatibility, fully exploit the new abstraction instead of preserving
+  unnecessary or outdated layers.
 
 ### Coding Style
 
