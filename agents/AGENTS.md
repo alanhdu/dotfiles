@@ -189,6 +189,19 @@ to work efficiently and surface intermediate results.
   between documentation sources.
   - API contracts belong near their definitions; detailed explanations belong
     where readers need that detail.
+- Choose the form that communicates each point most clearly: prose,
+  pseudo-code, a diagram, or a Markdown table. Do not default to prose.
+  Prose suits argument (why, tradeoffs). Other content often has a better
+  form:
+  - How components, jobs or data connect: a diagram.
+  - A rule with several cases, or behavior before and after a change: a
+    Markdown table of concrete cases.
+  - An algorithm or a decision procedure: pseudo-code or a flowchart.
+- Draw a diagram in a syntax that renders where it will be read: Mermaid
+  in Markdown files, ASCII in code comments, commit messages and the
+  terminal.
+- Say each thing once, in its best form. A diagram or table replaces the
+  prose that said the same thing; it does not sit beside it.
 
 ### Testing preferences
 
