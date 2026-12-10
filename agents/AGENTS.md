@@ -72,6 +72,8 @@ structure the user is faimliar with and makes it much harder to review the work
 Time matters here: I often have follow-up work and feedback, so it is important
 to work efficiently and surface intermediate results.
 
+- Measure the real workload: the real model, data and entry point, end to
+  end. Use a proxy only when I have approved that proxy.
 - Surface the completed code before expensive verification (verification that
   takes >1 minute): that allows me to give design feedback / request changes
   before verification finishes.
@@ -159,9 +161,9 @@ to work efficiently and surface intermediate results.
 
 ### Coding Style
 
-- Pull ifs up and fors down: centralize control flow in callers and let callees
-  operate on whole batches. This keeps execution visible and lets each callee
-  choose an efficient batch implementation.
+- Pull ifs up and fors down: decide each condition once, at the highest point
+  it is known, and let callees operate on whole batches. This keeps execution
+  visible and lets each callee choose an efficient batch implementation.
 - Validate external input where it enters the program, such as when parsing
   files, CLI arguments, or network requests.  Centralize parsing/validation 
   in one place instead of smearing it throughout the program.

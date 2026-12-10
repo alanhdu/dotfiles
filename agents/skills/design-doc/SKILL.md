@@ -54,6 +54,9 @@ Scale the amount of prose to the decision.
   - **Its room for named future work.** Future work the user names should need
     only additions, not rework. Say what each would add, and add nothing for it
     now.
+  - **Its fit with the whole codebase.** A concept should have one
+    representation everywhere it appears, not only in the files the task
+    touches.
 - **What else was possible.** Alternatives expose the tensions in the design
   space, and give the user somewhere to go if they weigh the tradeoffs
   differently than you do. So each must be a choice someone could reasonably
