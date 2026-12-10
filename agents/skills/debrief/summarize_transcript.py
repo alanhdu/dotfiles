@@ -3,22 +3,20 @@
 # requires-python = ">=3.11"
 # dependencies = ["pydantic>=2,<3"]
 # ///
-"""Summarize agent transcripts for a debrief.
+"""Normalize agent transcripts for a debrief.
 
     summarize_transcript.py {codex,claude} SESSION.jsonl [CONTINUATION.jsonl...]
 
-Prints one section per user message: the tool calls since the previous user
-message (counted, with failed and slow calls listed), the agent's last message
-before it, and the user message itself.
+Prints the visible conversation with source ranges for tool activity between
+messages.
 """
 
 import argparse
-import difflib
 import json
 import sys
-from datetime import datetime, timedelta
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import TextIO
 
 from pydantic import (
     AliasChoices,
@@ -27,64 +25,45 @@ from pydantic import (
     Field,
     JsonValue,
     ValidationError,
-    field_validator,
 )
+
+CODEX_MESSAGE_METADATA = "internal_chat_message_metadata_passthrough"
+CODEX_INJECTED_KINDS = ("agents_md.", "environments.", "skills.", "daemon_recovery.")
+QUESTION_TOOLS = ("request_user_input_async", "request_user_input", "AskUserQuestion")
 
 
 class Text(BaseModel):
     text: str
 
 
-class ToolCall(BaseModel):
-    name: str
-    call_id: str = Field(validation_alias=AliasChoices("call_id", "id"))
-    arguments: JsonValue = Field(validation_alias=AliasChoices("arguments", "input"))
-
-
-class ToolResult(BaseModel):
-    call_id: str = Field(validation_alias=AliasChoices("call_id", "tool_use_id"))
-    body: JsonValue = Field(validation_alias=AliasChoices("output", "content"))
-    is_error: bool = False
-
-
-class HiddenContent(BaseModel):
-    type: Literal["thinking", "encrypted_content"]
-
-
-ContentBlock = Text | ToolCall | ToolResult | HiddenContent
-
-
 class Message(BaseModel):
     role: str
-    content: list[ContentBlock]
+    id: str | None = None
+    content: str | list[dict[str, JsonValue]]
     channel: str | None = Field(
         default=None, validation_alias=AliasChoices("channel", "phase")
     )
-
-    @field_validator("content", mode="before")
-    @classmethod
-    def parse_content(
-        cls, value: str | list[dict[str, JsonValue]]
-    ) -> list[ContentBlock]:
-        if isinstance(value, str):
-            return [Text(text=value)]
-        return [
-            content_block(block)
-            or Text(text=f"[Non-text content: {block.get('type')}]")
-            for block in value
-        ]
+    content_item_kinds: list[str | None] = Field(
+        default_factory=list,
+        validation_alias=AliasPath(CODEX_MESSAGE_METADATA, "content_item_kinds"),
+    )
 
 
-class ToolOutput(BaseModel):
-    body: JsonValue = Field(
-        validation_alias=AliasChoices("output", "value", "content", "text")
-    )
-    exit_code: int | None = Field(
-        default=None, validation_alias=AliasChoices("exit_code", "exitCode")
-    )
-    is_error: bool = Field(
-        default=False, validation_alias=AliasChoices("is_error", "isError")
-    )
+class QuestionOption(BaseModel):
+    label: str
+    description: str | None = None
+
+
+class Question(BaseModel):
+    prompt: str = Field(validation_alias=AliasChoices("question", "title"))
+    id: str | None = None
+    header: str | None = None
+    options: list[str | QuestionOption] | None = None
+    multi_select: bool = Field(default=False, alias="multiSelect")
+
+
+class QuestionRequest(BaseModel):
+    questions: list[Question]
 
 
 class Record(BaseModel):
@@ -98,7 +77,9 @@ class Record(BaseModel):
     )
     is_meta: bool = Field(default=False, alias="isMeta")
     is_summary: bool = Field(default=False, alias="isCompactSummary")
-    timestamp: datetime | None = None
+    answers: JsonValue = Field(
+        default=None, validation_alias=AliasPath("toolUseResult", "answers")
+    )
     exit_code: int | None = Field(
         default=None,
         validation_alias=AliasChoices(
@@ -108,70 +89,58 @@ class Record(BaseModel):
     )
 
 
-class Entry(BaseModel):
+@dataclass
+class Entry:
     ref: str
     role: str
     text: str = ""
-    error: bool = False
-    time: datetime | None = None
+    message_id: str | None = None
+    codex_ui: bool = False
 
 
-def content_block(data: dict[str, JsonValue]) -> ContentBlock | None:
-    match data.get("type"):
-        case "text" | "input_text" | "output_text":
-            return Text.model_validate(data)
-        case "function_call" | "custom_tool_call" | "tool_use":
-            return ToolCall.model_validate(data)
-        case "function_call_output" if "call_id" not in data and "id" in data:
-            # Codex can inject standalone outputs that have no call to summarize.
-            return None
-        case "function_call_output" | "custom_tool_call_output" | "tool_result":
-            return ToolResult.model_validate(data)
-        case "thinking" | "encrypted_content":
-            return HiddenContent.model_validate(data)
-    return None
-
-
-def item(data: dict[str, JsonValue]) -> Message | ContentBlock | None:
+def message_item(data: dict[str, JsonValue]) -> Message | None:
     match data.get("type", "message"):
         case "message":
             return Message.model_validate(data)
         case "agent_message":
-            return Message.model_validate({"role": "agent", "content": data["content"]})
-    return content_block(data)
+            return Message.model_validate(
+                {"role": "assistant", "content": data["content"]}
+            )
+    return None
 
 
-def output_error(value: JsonValue) -> bool:
-    """Read error metadata from nested tool-output envelopes."""
-    if isinstance(value, str):
-        try:
-            value = json.loads(value)
-        except json.JSONDecodeError:
-            return False
-    if isinstance(value, list):
-        return any(output_error(part) for part in value)
-    try:
-        envelope = ToolOutput.model_validate(value)
-    except ValidationError:
-        return False
-    return (
-        envelope.is_error
-        or envelope.exit_code not in (None, 0)
-        or output_error(envelope.body)
-    )
-
-
-def read_file(path: Path, provider: str, *, file_label: str) -> list[Entry]:
+def read_file(
+    source: TextIO,
+    provider: str,
+    *,
+    file_label: str,
+    questions: dict[str, tuple[str, QuestionRequest | None]],
+) -> list[Entry]:
     entries = []
     wanted = ("response_item",) if provider == "codex" else ("user", "assistant")
-    for line, raw in enumerate(path.read_text().split("\n"), 1):
+    for line, raw in enumerate(source, 1):
         if not raw.strip():
             continue
         ref = f"{file_label}:{line}"
         try:
             record = Record.model_validate_json(raw)
             if record.type in wanted:
-                node = item(record.payload)
+                node = message_item(record.payload)
+            elif provider == "codex" and record.type == "event_msg":
+                match record.payload:
+                    case {
+                        "type": "item_completed",
+                        "item": {"type": "CommandExecution"},
+                    }:
+                        entries.append(Entry(ref=ref, role="tool"))
+                        continue
+                    case {
+                        "type": "item_completed",
+                        "item": {"type": "AgentMessage"} as message,
+                    }:
+                        node = Message.model_validate({**message, "role": "assistant"})
+                    case _:
+                        continue
             elif provider == "claude" and record.type == "attachment":
                 # Mid-turn steering is delivered as an attachment. The queue
                 # operations also log it, but do not represent a delivery.
@@ -189,7 +158,9 @@ def read_file(path: Path, provider: str, *, file_label: str) -> list[Entry]:
             else:
                 continue
             role = ""
-            if isinstance(node, Message):
+            kinds: list[str | None] = []
+            blocks = [record.payload]
+            if node:
                 if node.channel == "analysis":
                     continue
                 is_claude_nonhuman_input = (
@@ -197,218 +168,219 @@ def read_file(path: Path, provider: str, *, file_label: str) -> list[Entry]:
                     and node.role == "user"
                     and record.origin_kind not in (None, "human")
                 )
-                role = (
-                    "context"
-                    if record.is_meta or record.is_summary or is_claude_nonhuman_input
-                    else node.role
+                if not (
+                    record.is_meta or record.is_summary or is_claude_nonhuman_input
+                ):
+                    role = node.role
+                kinds = node.content_item_kinds
+                content = node.content
+                blocks = (
+                    [{"type": "text", "text": content}]
+                    if isinstance(content, str)
+                    else content
                 )
-                blocks = node.content
-            else:
-                blocks = [node]
-            encrypted_count = 0
-            for block in blocks:
-                entry = Entry(ref=ref, role=role, time=record.timestamp)
-                if isinstance(block, HiddenContent):
-                    encrypted_count += block.type == "encrypted_content"
-                    continue
-                elif isinstance(block, Text):
-                    entry.text = block.text
-                elif isinstance(block, ToolCall):
-                    entry.role = f"call {block.name} {block.call_id}"
-                    entry.text = (
-                        block.arguments
-                        if isinstance(block.arguments, str)
-                        else json.dumps(block.arguments, ensure_ascii=False)
+
+            for index, block in enumerate(blocks):
+                kind = block.get("type")
+                if kind in ("tool_use", "function_call", "custom_tool_call"):
+                    name = block.get("name")
+                    if name not in QUESTION_TOOLS:
+                        entries.append(Entry(ref=ref, role="tool"))
+                        continue
+                    arguments = block.get("arguments", block.get("input"))
+                    request = parse_question_request(arguments)
+                    call_id = block.get("call_id", block.get("id"))
+                    if isinstance(call_id, str) and name != "request_user_input_async":
+                        # A repeated outstanding ID cannot identify an answer reliably.
+                        questions[call_id] = (
+                            ref,
+                            None if call_id in questions else request,
+                        )
+                    prompt = question_prompt(request) if request else ""
+                    entries.append(
+                        Entry(ref=ref, role="assistant question", text=prompt)
+                        if prompt
+                        else Entry(ref=ref, role="tool")
                     )
-                elif isinstance(block, ToolResult):
-                    entry.role = f"result {block.call_id}"
-                    if isinstance(block.body, str):
-                        entry.text = block.body
-                    entry.error = (
-                        output_error(block.body)
-                        or block.is_error
-                        or record.exit_code not in (None, 0)
+                elif kind in (
+                    "tool_result",
+                    "function_call_output",
+                    "custom_tool_call_output",
+                ):
+                    call_id = block.get("call_id", block.get("tool_use_id"))
+                    if not isinstance(call_id, str) or call_id not in questions:
+                        continue
+                    call_ref, request = questions.pop(call_id)
+                    answer = ""
+                    if (
+                        request
+                        and block.get("is_error") is not True
+                        and record.exit_code in (None, 0)
+                    ):
+                        if provider == "claude":
+                            answer = claude_question_reply(request, record.answers)
+                        else:
+                            body = block.get("output", block.get("content"))
+                            answer = codex_question_reply(request, body)
+                    entries.append(
+                        Entry(
+                            ref=ref,
+                            role="user",
+                            text=f"Question reply (call at {call_ref})\n\n{answer}",
+                        )
+                        if answer
+                        else Entry(ref=ref, role="tool")
                     )
-                else:
-                    continue
-                entries.append(entry)
-            if encrypted_count:
-                unavailable = (
-                    f"[Unavailable content: {encrypted_count} encrypted payload(s)]"
-                )
-                entries.append(Entry(ref=ref, role=role, text=unavailable))
+                elif (
+                    node
+                    and role in ("user", "assistant")
+                    and kind not in ("thinking", "encrypted_content")
+                ):
+                    provenance = kinds[index] if index < len(kinds) else None
+                    if (
+                        role == "user"
+                        and provenance
+                        and provenance.startswith(CODEX_INJECTED_KINDS)
+                    ):
+                        continue
+                    if kind in ("text", "input_text", "output_text", "Text"):
+                        text = Text.model_validate(block).text
+                    else:
+                        text = f"[Non-text content: {kind}]"
+                    if not text.strip():
+                        continue
+                    previous = entries[-1] if entries else None
+                    if previous and previous.ref == ref and previous.role == role:
+                        previous.text += "\n\n" + text
+                    else:
+                        entry = Entry(
+                            ref=ref,
+                            role=role,
+                            text=text,
+                            message_id=node.id,
+                            codex_ui=record.type == "event_msg",
+                        )
+                        entries.append(entry)
         except ValidationError as error:
             if error.errors(include_input=False)[0]["type"] == "json_invalid":
-                print(f"{path}:{line}: skipping malformed JSON record", file=sys.stderr)
+                print(
+                    f"{source.name}:{line}: skipping malformed JSON record",
+                    file=sys.stderr,
+                )
                 continue
-            raise ValueError(f"{path}:{line}: {error}") from error
+            raise ValueError(f"{source.name}:{line}: {error}") from error
     return entries
 
 
-# Calls that fail or take at least this long get their own line; the rest
-# only count toward the section's totals.
-SLOW = timedelta(seconds=30)
-
-
-def duration(span: timedelta) -> str:
-    seconds = span.total_seconds()
-    if seconds < 60:
-        return f"{seconds:.1f} s"
-    hours, minutes = divmod(round(seconds / 60), 60)
-    return f"{hours} h {minutes} min" if hours else f"{minutes} min"
-
-
-def command(call: Entry) -> str:
-    """The shell command of a call, or its raw arguments for other tools."""
-    try:
-        arguments = json.loads(call.text)
-    except json.JSONDecodeError:
-        return call.text
-    if isinstance(arguments, dict):
-        for key in ("command", "cmd"):
-            if isinstance(arguments.get(key), str):
-                return arguments[key]
-    return call.text
-
-
-def merged(entries: list[Entry]) -> list[Entry]:
-    """Join consecutive text blocks of one message into one entry."""
-    joined: list[Entry] = []
-    for entry in entries:
-        previous = joined[-1] if joined else None
-        if (
-            previous
-            and (previous.ref, previous.role) == (entry.ref, entry.role)
-            and entry.role in ("user", "assistant", "agent")
-        ):
-            previous.text += "\n\n" + entry.text
-        else:
-            joined.append(entry.model_copy())
-    return joined
-
-
-def codex_question_reply(call: Entry, result: Entry) -> str | None:
-    """Pair the selected answers with the prompts using their question IDs."""
-    try:
-        response = json.loads(result.text)
-        request = json.loads(call.text)
-    except json.JSONDecodeError:
-        return None
-    if not isinstance(response, dict) or not isinstance(response.get("answers"), dict):
-        return None
-
-    questions = request.get("questions") if isinstance(request, dict) else None
-    prompts = {
-        question["id"]: question["question"]
-        for question in (questions if isinstance(questions, list) else [])
-        if isinstance(question, dict)
-        and isinstance(question.get("id"), str)
-        and isinstance(question.get("question"), str)
+def codex_messages_once(entries: list[Entry]) -> list[Entry]:
+    # Some visible messages exist only as UI events. When both forms exist,
+    # prefer the response item, which carries the original content provenance.
+    response_ids = {
+        entry.message_id for entry in entries if not entry.codex_ui and entry.message_id
     }
+    return [
+        entry
+        for entry in entries
+        if not entry.codex_ui or entry.message_id not in response_ids
+    ]
+
+
+def parse_question_request(arguments: JsonValue) -> QuestionRequest | None:
+    try:
+        if isinstance(arguments, str):
+            return QuestionRequest.model_validate_json(arguments)
+        return QuestionRequest.model_validate(arguments)
+    except ValidationError:
+        return None
+
+
+def codex_question_reply(request: QuestionRequest, body: JsonValue) -> str:
+    if isinstance(body, str):
+        try:
+            body = json.loads(body)
+        except json.JSONDecodeError:
+            return ""
+    answers = body.get("answers") if isinstance(body, dict) else None
+    if not isinstance(answers, dict):
+        return ""
+    prompts = {question.id: question.prompt for question in request.questions}
     replies = []
-    for question_id, answer in response["answers"].items():
+    for question_id, answer in answers.items():
         choices = answer.get("answers") if isinstance(answer, dict) else None
         if (
-            isinstance(choices, list)
+            question_id in prompts
+            and isinstance(choices, list)
             and choices
             and all(isinstance(choice, str) for choice in choices)
         ):
-            prompt = prompts.get(question_id, question_id)
-            answers = "\n".join(f"- {choice}" for choice in choices)
-            replies.append(f"{prompt}\n\n{answers}")
-    if replies:
-        call_id = call.role.split()[2]
-        return "\n\n".join([f"Question reply (call ID `{call_id}`)", *replies])
-    return None
-
-
-def summary(entries: list[Entry]) -> None:
-    entries = merged(entries)
-    results = {
-        entry.role.split()[1]: entry
-        for entry in entries
-        if entry.role.startswith("result ")
-    }
-    # Answers to a question dialog arrive as tool results but are the user's
-    # steering, so they get their own section like any other user message.
-    asked = {
-        entry.role.split()[2]: entry
-        for entry in entries
-        if entry.role.startswith(("call AskUserQuestion ", "call request_user_input "))
-    }
-    # Codex repeats the AGENTS.md instructions in user messages; show changes.
-    instructions: dict[str, tuple[str, str]] = {}
-    calls: list[Entry] = []
-    reply = previous = None
-    for entry in [*entries, None]:
-        if entry and entry.role.startswith("call "):
-            calls.append(entry)
-            continue
-        if entry and entry.role in ("assistant", "agent"):
-            reply = entry
-            continue
-        if entry and entry.role.startswith("result "):
-            question_call = asked.get(entry.role.split()[1])
-            if question_call:
-                body = entry.text
-                if question_call.role.startswith("call request_user_input "):
-                    body = codex_question_reply(question_call, entry)
-                if body is not None:
-                    entry = entry.model_copy(update={"role": "user", "text": body})
-        if entry and entry.role != "user":
-            continue
-        header = f"## {entry.ref}" if entry else "## End of transcript"
-        if entry and previous and entry.time and previous.time:
-            header += f" · {duration(entry.time - previous.time)} after {previous.ref}"
-        print(header + "\n")
-        if calls:
-            listed, failures, total = [], 0, timedelta()
-            for call in calls:
-                result = results.get(call.role.split()[2])
-                span = (
-                    result.time - call.time
-                    if result and result.time and call.time
-                    else None
-                )
-                total += span or timedelta()
-                outcome = (
-                    "missing result"
-                    if result is None
-                    else "failed"
-                    if result.error
-                    else "ok"
-                )
-                failures += outcome == "failed"
-                if outcome != "ok" or (span is not None and span >= SLOW):
-                    took = duration(span) if span is not None else "?"
-                    preview = " ".join(command(call).split())[:160]
-                    listed.append(
-                        f"  {call.ref}  {call.role.split()[1]}  {outcome}  {took}  {preview}"
-                    )
-            print(
-                f"tools: {len(calls)} calls, {failures} failed, "
-                f"{duration(total)} in calls"
+            replies.append(
+                prompts[question_id]
+                + "\n\n"
+                + "\n".join(f"- {choice}" for choice in choices)
             )
-            print("\n".join(listed) + "\n")
-        if reply:
-            print(f"### {reply.ref} {reply.role}\n\n{reply.text}\n")
-        if entry:
-            body = entry.text
-            if body.startswith("# AGENTS.md instructions"):
-                heading = body.splitlines()[0]
-                if heading in instructions:
-                    old_ref, old = instructions[heading]
-                    diff = difflib.unified_diff(
-                        old.splitlines(True),
-                        body.splitlines(True),
-                        fromfile=old_ref,
-                        tofile=entry.ref,
-                        n=2,
-                    )
-                    body = "".join(diff) or f"Identical instructions to {old_ref}."
-                instructions[heading] = (entry.ref, entry.text)
-            print(f"### {entry.ref} user\n\n{body}\n")
-        calls, reply, previous = [], None, entry
+    return "\n\n".join(replies)
+
+
+def claude_question_reply(request: QuestionRequest, answers: JsonValue) -> str:
+    if not isinstance(answers, dict):
+        return ""
+    prompts = {question.prompt for question in request.questions}
+    return "\n\n".join(
+        f"{prompt}\n\n{answer}"
+        for prompt, answer in answers.items()
+        if prompt in prompts and isinstance(answer, str)
+    )
+
+
+def question_prompt(request: QuestionRequest) -> str:
+    prompts = []
+    for question in request.questions:
+        parts = (
+            [question.header, question.prompt] if question.header else [question.prompt]
+        )
+        if question.multi_select:
+            parts.append("Multiple choices allowed.")
+        if question.options:
+            options = []
+            for option in question.options:
+                if isinstance(option, str):
+                    options.append(f"- {option}")
+                elif option.description:
+                    description = option.description.replace("\n", "\n  ")
+                    options.append(f"- {option.label} — {description}")
+                else:
+                    options.append(f"- {option.label}")
+            parts.append("\n".join(options))
+        prompts.append("\n\n".join(parts))
+    return "\n\n".join(prompts)
+
+
+def print_tool_activity(refs: list[str]) -> None:
+    if not refs:
+        return
+    ranges = {}
+    for ref in refs:
+        file_label, line = ref.split(":", 1)
+        first, _ = ranges.get(file_label, (line, line))
+        ranges[file_label] = (first, line)
+    locations = [
+        f"{file_label}:{first}–{last}" if first != last else f"{file_label}:{first}"
+        for file_label, (first, last) in ranges.items()
+    ]
+    print(f"Tool activity: {', '.join(locations)}\n")
+
+
+def print_transcript(entries: list[Entry]) -> None:
+    tool_refs = []
+    for entry in entries:
+        if entry.role == "tool":
+            tool_refs.append(entry.ref)
+            continue
+        print_tool_activity(tool_refs)
+        tool_refs.clear()
+        print(f"### {entry.ref} {entry.role}\n\n{entry.text}\n")
+    print_tool_activity(tool_refs)
+    print("## End of transcript")
 
 
 def main() -> None:
@@ -421,10 +393,19 @@ def main() -> None:
     entries = []
     try:
         files = dict.fromkeys(p.resolve() for p in args.files)
+        questions: dict[str, tuple[str, QuestionRequest | None]] = {}
         for number, path in enumerate(files, 1):
             print(f"# file{number}: {path}\n")
-            entries.extend(read_file(path, args.provider, file_label=f"file{number}"))
-        summary(entries)
+            with path.open() as lines:
+                entries += read_file(
+                    lines,
+                    args.provider,
+                    file_label=f"file{number}",
+                    questions=questions,
+                )
+        if args.provider == "codex":
+            entries = codex_messages_once(entries)
+        print_transcript(entries)
     except (OSError, ValueError) as error:
         parser.exit(2, f"{error}\n")
 

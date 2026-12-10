@@ -15,69 +15,26 @@ a specific intervention; explaining why no change is warranted is useful
 
 ## 1. Collect Evidence
 
-Summarize the session with `summarize_transcript.py`, and collect the user's
-review commits with `find_review_commits.py` (both in this skill's
-directory). Save their output in the task's scratch directory and read it
-from there, since it can exceed the tool-output limit.
+Save the transcript and review commits in the task's scratch directory.
 
 ```sh
-$python <skill-dir>/summarize_transcript.py <codex|claude> SESSION.jsonl [CONTINUATION.jsonl...] > "$task_dir/summary.md"
+$python <skill-dir>/summarize_transcript.py <codex|claude> SESSION.jsonl [CONTINUATION.jsonl...] > "$task_dir/transcript.md"
 $python <skill-dir>/find_review_commits.py '<stack revset>' > "$task_dir/reviews.md"   # in the jj repo
 ```
 
-If the stack's bookmark or changes are gone, pass `--at-op OP` with an operation
-from `jj op log` where the stack still existed.
-By default, the search starts after the stack's earliest operation when its
-history is available for every selected change and scans the full retained operation
-log otherwise.
-Pass `--since-op OP` to set the boundary explicitly. The flags can be combined.
+Set `$python` to a Python 3.11+ interpreter with Pydantic 2. Resolve a stack
+that has since disappeared with `--at-op OP`.
 
-For `$python`, use an existing Python 3.11+ that has Pydantic 2 (for
-example, a project's `.venv/bin/python`). Otherwise run the scripts directly:
-they go through `uv`, which needs a writable cache and network access when
-their dependencies are not cached yet.
+Read the full transcript in order and the review commits before drafting the
+debrief. Read long files in consecutive chunks. Tool ranges like `file1:96–128`
+point to calls or command records in the original JSONL files listed at the top.
+Logs live under `~/.claude/projects/` and `~/.codex/sessions/`.
 
-The summary has one section per user message: the tool calls since the
-previous one (failed and slow calls listed), the agent's last message before
-it, and the user's message. Refs like `file1:1256` cite JSONL lines; logs are
-under `~/.claude/projects/<cwd-slug>/<session-id>.jsonl` (Claude) and
-`~/.codex/sessions/` (Codex).
+## 2. Output
 
-Read all of both outputs. Unless prompted, idnetify failures in the entire
-session, not just the last few turns.
-
-## 2. Select recommendations
-
-Based on the identified frictions and corrections, suggest changes to:
-
-1. The codebase we are working on: What would you change, given what you learned doing the work?
-  - What unfinished work is there?
-  - What does improvements have you noted in your `<session>/improvements.md` file?
-  - What made the task harder than it needed to be ?
-  - What future opportunities to improve the code are there that were
-    out-of-scope for this task?
-2. Missing tooling we could build: What should become a permanent tool? 
-  - Look in the tool calls for ad-hoc scripts and command sequences that
-    recur, slow or failing loops, and decisions an agent made by judgment that
-    a program could make deterministically.
-  - An instruction that can be checked mechanically is often better enforced
-    by a tool than restated.
-3. How can the user-controlled harness prompts, skills, and agent files be improved?
-  - Review the user messages and review commits for repeated corrections,
-    clarifications, and mistakes. Distinguish corrections from steering (a change of direction
-    is not a mistake).
-  - Focus on identifying the underlying reasoning rather than a list of prescriptive rules.
-    Identify what was **missing** (implicit context/reasoning the user should supply
-    up-front next time), **ambiguous** (a prompt supporting a reading the user did not intend: ask
-    the user rather than guess if it is not clear), or **incorrect** (the text is wrong
-    for some case or is contradictory with some other text).
-  - When the instruction was clear and the agent did not follow it, say so;
-    rewording it will not help. Consider whether a tool could enforce it.
-  - Try to edit or delete the text responsible instead of appending, and keep the files
-    small, since every line costs attention in every session. Several
-    corrections often share one cause and one fix.
-    
-## 3. Output
+Use the tool activity ranges to find repeated commands or scripts worth turning
+into a tool. Use review commits and user messages to identify corrections and
+distinguish them from changes in direction.
 
 Present proposed diffs for review. Apply each change only after the user
 explicitly authorizes it.
