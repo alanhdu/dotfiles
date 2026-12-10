@@ -79,6 +79,9 @@ Based on the identified frictions and corrections, suggest changes to:
     
 ## 3. Output
 
+Present proposed diffs for review. Apply each change only after the user
+explicitly authorizes it.
+
 Follow the template:
 
 ```markdown
