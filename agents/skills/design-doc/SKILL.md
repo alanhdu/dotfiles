@@ -35,13 +35,17 @@ Scale the amount of prose to the decision.
   design may trade away.
   - Requirements come primarily from the user. Avoid inferring implicit dependencies
     without confirming with the user.
-  - Do not infer requirements from existing code. Existing interfaces and
-    callers can change, although the cost of backwards compatibility must be weighed
-    against the cost of a messier design. This depends on the scope: the larger
-    the scope of the refactor, the more a clean design should win. Changing an
-    existing interface with few, local users is cheap while changing a
-    widely-used interface requires a good justification to make it worth the
-    trouble.
+  - Do not infer requirements from existing code. Distinguish between
+    what callers can do (capabilities) and how they do it (interfaces).
+    - Interfaces can change freely as long as existing behavior remains
+      achievable. Show how callers migrate with a before/after example.
+      Weigh the cost of migration against the benefit of a simpler design.
+    - Existing behavior is also negotiable. Actively look for
+      simplifications that become possible if we change or remove
+      capabilities. Explain what we would lose and what becomes simpler.
+      Get the user's agreement before adopting such a change. Never
+      infer that an existing capability is expendable from its age,
+      apparent lack of use, or the complexity of preserving it.
 - **What the interfaces are, and why each exists.** The user evaluates a design
   at its interfaces. For each new or changed one, give:
   - **Its justification.** Which problem or requirement it answers, what a
