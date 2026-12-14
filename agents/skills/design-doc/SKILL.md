@@ -27,8 +27,8 @@ Scale the amount of prose to the decision.
   - State the problem the design exists to solve. Report anything else you
     notice in the code in the chat, and keep it out of the document.
   - Assume the reader has not read this part of the code. Introduce each
-    existing class or function the design touches with what it does and its
-    real signature before relying on its name.
+    existing class or function by what it does. Show the parts of its
+    current signature needed to understand the problem.
 - **What must hold.** Requirements separate what is needed from what merely
   exists. RFC 2119 keywords in upper case (MUST, SHOULD, MAY) force that
   distinction: which constraints are fixed, and which are preferences the
@@ -49,8 +49,10 @@ Scale the amount of prose to the decision.
     does the job. Cut anything that has no such answer. Before adding an
     interface, look for an existing one to reuse, change or delete, and name
     what you looked at.
-  - **Its concrete form.** Full signatures with types, data shapes, and a few
-    lines of calling code: precise enough to object to a specific choice.
+  - **Its concrete form.** Give full typed signatures for new interfaces.
+    For existing interfaces, show what changes, including relevant types,
+    data shapes and calling examples. Include unchanged arguments only
+    when they affect the decision.
   - **Its room for named future work.** Future work the user names should need
     only additions, not rework. Say what each would add, and add nothing for it
     now.
