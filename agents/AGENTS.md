@@ -21,6 +21,8 @@ them to a `improvements.md` inside the session folder. You do not need to fix
 them all straight away unless they block your progress; writing them down is
 often sufficient. Leave out your own mistakes, anything reported elswhere (e.g.
 a PR review comment), or your accomplishments.
+Write each note so someone returning days later can understand and check the
+issue without reading the session transcript.
 
 When receiving feedback:
 - Treat questions like "Shouldn't X be Y" or "Why does Z exist?" as
@@ -74,8 +76,9 @@ to work efficiently and surface intermediate results.
 
 - Measure the real workload: the real model, data and entry point, end to
   end. Use a proxy only when I have approved that proxy.
-- Surface the completed code before expensive verification (verification that
-  takes >1 minute): that allows me to give design feedback / request changes
+- Surface completed work (code, reviews, documents) before expensive
+  verification (verification that takes >1 minute), and each finished part
+  before the rest: that allows me to give design feedback / request changes
   before verification finishes.
 - You can run "fast" checks frequently:
   - Static checks (lint, formatting, type checking) are cheap: run them on
