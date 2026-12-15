@@ -26,8 +26,16 @@ Set `$python` to a Python 3.11+ interpreter with Pydantic 2. Resolve a stack
 that has since disappeared with `--at-op OP`.
 
 Read the full transcript in order and the review commits before drafting the
-debrief. Read long files in consecutive chunks. Tool ranges like `file1:96–128`
+debrief. Read long files in consecutive chunks. Use separate tool responses
+for chunks when the tool has an aggregate output cap. Tool ranges like `file1:96–128`
 point to calls or command records in the original JSONL files listed at the top.
+To read one record and follow its tool call to the response, pass the JSONL
+paths in file legend order.
+
+```sh
+$python <skill-dir>/read_transcript_record.py file1:96 SESSION.jsonl [CONTINUATION.jsonl...] --follow
+```
+
 Logs live under `~/.claude/projects/` and `~/.codex/sessions/`.
 
 ## 2. Output
