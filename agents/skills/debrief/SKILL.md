@@ -11,7 +11,9 @@ description:
 Recommend durable improvements in three areas: the codebase, tooling, and
 agent instructions. Each draws on different evidence and is held to a
 different standard. Recommend changes only where the evidence supports
-a specific intervention; explaining why no change is warranted is useful
+a specific intervention. Use counterfactuals to compare the proposal with the
+current approach and simpler alternatives: what concretely changes, and does
+that difference matter for the intended outcome? No change is a valid conclusion.
 
 ## 1. Collect Evidence
 
