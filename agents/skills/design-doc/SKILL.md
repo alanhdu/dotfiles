@@ -21,6 +21,13 @@ Scale the amount of prose to the decision.
 
 ## What the reader needs
 
+The problems and requirements are the user's. Everything after them is
+argued from them, so a problem whose meaning has drifted, or a requirement
+the user never asked for, sends the whole design in the wrong direction
+and costs a full rewrite to undo. Keep the user's meaning when you write
+theirs down. When you think one is missing or should change, settle that
+with them in chat first, before designing.
+
 - **Why change anything.** How the code works today, what is wrong with it, and
   what that costs, grounded in the real code and use cases. A design can only
   be judged against its problems, so the motivation is the last place to cut.
@@ -33,8 +40,6 @@ Scale the amount of prose to the decision.
   exists. RFC 2119 keywords in upper case (MUST, SHOULD, MAY) force that
   distinction: which constraints are fixed, and which are preferences the
   design may trade away.
-  - Requirements come primarily from the user. Avoid inferring implicit dependencies
-    without confirming with the user.
   - Do not infer requirements from existing code. Distinguish between
     what callers can do (capabilities) and how they do it (interfaces).
     - Interfaces can change freely as long as existing behavior remains
