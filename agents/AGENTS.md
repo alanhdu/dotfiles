@@ -213,6 +213,10 @@ if I explicitly approve them.
   of truth for documentation (minimal duplication).
   - API contracts belong near their definitions; detailed explanations belong
     where readers need that detail.
+  - Docstrings describe the interface, not the implementation. If the name and
+    signature make the behavior obvious, no docstring is required.
+  - Use comments and docstrings to explain the overall design and why it works.
+    Don't comment on what's obvious from the code.
 - Choose the form that communicates each point most clearly: prose, pseudo-code,
   a diagram, or a Markdown table. Do not default to prose. Prose suits argument
   (why, tradeoffs). Other content often has a better form:
