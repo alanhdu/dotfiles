@@ -152,9 +152,9 @@ if I explicitly approve them.
     their internals or requiring special cases.
   - Ensure fact shave single owners / sources-of-truth.
 - Design code to be easily testable.
-  - Separate IO from logic (no mocks necessary)
+  - Separate I/O from logic so tests can exercise the logic directly.
   - Prefer pure functions of data (which are trivial to test with tables of  expected input, output pairs).
-  - Explicitly declare dependencies (to avoid mocking, monkeypathcing, etc)
+  - Make dependencies explicit so tests can supply them directly.
   - Prefer small layers with well-defined interfaces (easy to define behavioral properties to test)
 - Functions and classes are for _abstraction_, not _reuse_: a new unit must mean
   something a reader understands without its callers. Duplication alone never
@@ -162,6 +162,8 @@ if I explicitly approve them.
   - A simple heuristic: if you change the abstraction, should that always apply
     to every user? If the answer is no, this usually indicates an improper
     abstraction boundary.
+- Properly designed components should compose naturally with no special cases
+  (things "just work")
 - Prefer the simplest straight-line implementation. Use the ladder inline code →
   function → class → protocol, moving up only when the new unit owns an
   independent decision, invariant, or contract.
@@ -228,10 +230,13 @@ if I explicitly approve them.
 Apply the same design standards as production code.
 
 - Test the abstraction, not implementation. Abstraction-preserving
-  implementation changes should not change the the test at all (otherwise we
+  implementation changes should not change the test at all (otherwise we
   have a poor/leaky abstraction to fix).
-  - Test through public interfaces. Mocks and monkeypatches couple tests to the
-    implementation and should be avoided.
+  - Test through public interfaces.
+  - Prefer real implementations. A test can pass because a mock behaves as
+    expected even when the real component would fail.
+  - Avoid monkeypatching. Replacing an internal function by name ties the test
+    to how the code is implemented.
 - Keep test bodies short and the assertion obvious. The reader should be able to
   easily understand what behavior is being tested from the code.
   - Factor out setup or assertion mechanics when they form a clear abstraction,
@@ -240,19 +245,19 @@ Apply the same design standards as production code.
   - Make the intended behavior clear from the assertion without making the
     reader reconstruct the implementation.
 - Keep tests orthogonal:
-  - Test each property once, at the right layer. What is an implementation
-    detail at one layer can become the defining abstraction at a lower layer.
+  - Test each property once, at the layer responsible for guaranteeing that
+    property.
   - Some properties only exist end-to-end (e.g. resuming from a checkpoint
     matches the uninterrupted run). Test those end-to-end.
   - Where possible, use static type-checking to encode properties instead of
     runtime tests.
-- Prefer data-driven parameterized tests (`pytest.mark.parametrize` in Python)
-  and property-based testing (via `hypothesis` in Python) over independent test
-  functions. This is more scalable (new test cases costs a line rather than a
-  test), makes it easier to separate the core behavioral assertions from the
-  incidental details (e.g. the specific data we are testing on), and avoids
-  test-driven ossification (where refactoring APIs requires completely
-  rewriting tests)
+- Prefer data-driven tests over separate test functions for each case.
+  - When several cases check the same behavior, prefer parameterization
+    (`pytest.mark.parametrize` in Python). Readers can compare inputs and
+    expected outputs side by side. Sharing the test logic makes it easier to add
+    cases and adapt the test when the API changes.
+  - Prefer property-based testing (`hypothesis` in Python) when searching a
+    range of inputs can uncover cases you might miss.
   - Properties should have simple, independent oracles. For example:
     round-trips, metamorphic relationships, invariants, inverses, idempotence,
     and comparison with a simple reference implementation.
