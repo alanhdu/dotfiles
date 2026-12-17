@@ -23,7 +23,7 @@ them to a `improvements.md` inside the session folder (geared towards someone
 returning days later who does not have access to the session context). You do
 not need to fix them all straight away unless they block your progress; writing
 them down is often sufficient. Leave out your own mistakes, anything reported
-elswhere (e.g. a PR review comment), or your accomplishments.
+elsewhere (e.g. a PR review comment), or your accomplishments.
 
 When receiving feedback:
 
@@ -38,14 +38,14 @@ Do not install any new tools or untrusted dependencies without explicit
 approval. This includes temporary installations and automatic downloads by
 installers.
 
-- New dependency can be the right call, so propose it with what it buys us
+- A new dependency can be the right call, so propose it with what it buys us
   instead of working around its absence.
 - Installing or syncing a project's existing, trusted dependencies (for example,
   `uv sync`) is allowed without separate approval.
 - For new tools, prefer giving me installation commands to run myself.
 
-Avoid from-scratch rewrites unless explicitly asked. They discards pre-existing
-structure I am familiar with and makes it much harder to review the work (since
+Avoid from-scratch rewrites unless explicitly asked. They discard pre-existing
+structure I am familiar with and make it much harder to review the work (since
 I cannot focus on what actually changed).
 
 ## Response Style
@@ -73,9 +73,6 @@ I cannot focus on what actually changed).
 ## Coding Style
 
 ### Time Efficiency
-
-Time matters here: I often have follow-up work and feedback, so it is important
-to work efficiently.
 
 - Surface completed work (code, reviews, documents) before expensive
   verification (verification that takes >1 minute) so I can give design feedback
@@ -106,8 +103,8 @@ if I explicitly approve them.
 
 ### Commits and version control
 
-- Prefer jujutsu (`jj`) in repositories configured for it; otherwise use Git.
-  - Report change IDs, which survive rewrites. Include git hashes only when
+- Prefer Jujutsu (`jj`) in repositories configured for it; otherwise use Git.
+  - Report change IDs, which survive rewrites. Include Git hashes only when
     needed for external systems or to identify an exact reviewed snapshot.
   - `jj` history edits are recoverable through the oplog; never ask for approval
     before running them.
@@ -123,20 +120,19 @@ if I explicitly approve them.
     it had to do before and how the new behavior helps. Include the mechanism
     when it explains the result.
   - Try to match the conventions of existing commit messages (e.g. use of
-    markdown, naming, sections, etc)
+    Markdown, naming, sections, etc)
 - Structure commit stacks for ease of review and independent merging:
   - I review code commit-by-commit, so each commit needs a clear responsibility.
     Unbundle independent improvements and separate out purely mechanical moves
-    or test-only "preperatory" refactors from logical changes.
+    or test-only "preparatory" refactors from logical changes.
     - Try to minimize intermediate churn: it wastes my time when I have to
       review intermediate changes that are just going to be overwritten later in
       the stack.
     - When introducing new abstractions, try to show at least one user in the
       same commit (it is easier to review the design if I understand how it will
       be used).
-    - Every prefix of the stack should be mergeable. No commit should need a
-      later commit to work (since otherwise, it is hard to review that commit)
-  - External reviewers use Github PRs, which correspond to `jj` bookmarks. Each
+    - Every prefix of the stack should be mergeable.
+  - External reviewers use GitHub PRs, which correspond to `jj` bookmarks. Each
     bookmark should be a coherent milestone that we are working towards.
     Bookmarks tend to be multiple commits.
     - Use parallel branches/bookmarks for milestones that can merge
@@ -148,12 +144,12 @@ if I explicitly approve them.
 - Prioritize simplicity (as in "not entangled" or Rich Hickey's "Simple Made
   Easy") over minimizing code or the number of functions.
   - Prefer orthogonal, composable units, even if that requires extra plumbing
-  - Every unit should own one concept and compose wih others, without knowing
+  - Every unit should own one concept and compose with others, without knowing
     their internals or requiring special cases.
-  - Ensure fact shave single owners / sources-of-truth.
+  - Ensure facts have single owners / sources of truth.
 - Design code to be easily testable.
   - Separate I/O from logic so tests can exercise the logic directly.
-  - Prefer pure functions of data (which are trivial to test with tables of  expected input, output pairs).
+  - Prefer pure functions of data (which are trivial to test with tables of expected input, output pairs).
   - Make dependencies explicit so tests can supply them directly.
   - Prefer small layers with well-defined interfaces (easy to define behavioral properties to test)
 - Functions and classes are for _abstraction_, not _reuse_: a new unit must mean
@@ -162,8 +158,6 @@ if I explicitly approve them.
   - A simple heuristic: if you change the abstraction, should that always apply
     to every user? If the answer is no, this usually indicates an improper
     abstraction boundary.
-- Properly designed components should compose naturally with no special cases
-  (things "just work")
 - Prefer the simplest straight-line implementation. Use the ladder inline code →
   function → class → protocol, moving up only when the new unit owns an
   independent decision, invariant, or contract.
@@ -209,8 +203,7 @@ if I explicitly approve them.
 - More documentation is not better, since it drains attention and requires
   upkeep. Preserve durable knowledge that readers cannot readily recover from
   the code.
-- Choose placement and depth from the document's purpose. Ensure a single source
-  of truth for documentation (minimal duplication).
+- Choose placement and depth from the document's purpose.
   - API contracts belong near their definitions; detailed explanations belong
     where readers need that detail.
   - Docstrings describe the interface, not the implementation. If the name and
