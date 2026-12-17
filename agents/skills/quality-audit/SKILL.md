@@ -10,8 +10,8 @@ description:
 # Quality audit
 
 The parent coordinates independent appraisals against AGENTS.md and the review
-explainers, then resolves findings. The purpose is to make the requested code
-or change easier to trust, understand, review, and maintain—not to improve
+explainers, then resolves findings. The purpose is to make the requested code or
+change easier to trust, understand, review, and maintain—not to improve
 everything encountered. Apply the principles in the
 [reviewer contract](references/reviewer.md) when choosing and implementing
 remedies. A review with no findings is a valid result.
@@ -35,14 +35,14 @@ Honor the requested code and review dimensions. Distinguish:
 
 For an unspecified change review, default to the local stack relative to the
 configured trunk, including pending working-copy changes. When a requested
-revision is not local (for example, a colleague's PR), fetch only that branch
-or PR head, not the whole remote. In Git, capture relevant staged, unstaged,
-and untracked changes; in jj, snapshot pending changes before pinning revisions.
+revision is not local (for example, a colleague's PR), fetch only that branch or
+PR head, not the whole remote. In Git, capture relevant staged, unstaged, and
+untracked changes; in jj, snapshot pending changes before pinning revisions.
 
-Assign reviewers repository paths, commits, or commit ranges. Pin revisions
-to exact commit IDs so history edits cannot silently change the assignment.
-Reviewers inspect the repository directly; export patches only when they
-cannot access the relevant repository state.
+Assign reviewers repository paths, commits, or commit ranges. Pin revisions to
+exact commit IDs so history edits cannot silently change the assignment.
+Reviewers inspect the repository directly; export patches only when they cannot
+access the relevant repository state.
 
 ## Select reviewers and order the work
 
@@ -77,17 +77,17 @@ Wait for reviewers sharing the same code to finish before editing it, or give
 them isolated snapshots. Parallel appraisals must not observe each other's
 fixes.
 
-At an architectural finding, link the original report. Apply a fix directly
-only when it restores a settled invariant in the component that owns it, within
-the agreed scope. Get explicit user approval before introducing a new
-abstraction or changing an interface, policy, or behavior beyond that invariant.
-Explain the motivation and tradeoffs before editing or reviewing dependent code.
-Record accepted changes in subsequent code-quality and test assignments.
-Review is interactive: the user need not specify all intentions in advance, and
-the codebase cannot establish them all. As questions about upcoming capabilities
-or acceptable constraints emerge, discuss the concrete alternatives and their
-costs with the user. Continue unaffected work while resolving them. Do not
-re-review settled stages merely because a later stage ran.
+At an architectural finding, link the original report. Apply a fix directly only
+when it restores a settled invariant in the component that owns it, within the
+agreed scope. Get explicit user approval before introducing a new abstraction or
+changing an interface, policy, or behavior beyond that invariant. Explain the
+motivation and tradeoffs before editing or reviewing dependent code. Record
+accepted changes in subsequent code-quality and test assignments. Review is
+interactive: the user need not specify all intentions in advance, and the
+codebase cannot establish them all. As questions about upcoming capabilities or
+acceptable constraints emerge, discuss the concrete alternatives and their costs
+with the user. Continue unaffected work while resolving them. Do not re-review
+settled stages merely because a later stage ran.
 
 ## Dispatch: three decisions only
 
@@ -121,11 +121,11 @@ Read {skill_dir}/references/reviewer.md and review this assignment:
 In `scope`, use absolute repository paths or exact commit IDs and ranges;
 include the repository path for revision assignments. Directory assignments
 cover the complete requested inventory. Exported patches may be assigned when
-repository state is inaccessible. Quotes are
-verbatim, with qualifications and corrections preserved; use an empty list when
-none apply. Do not paraphrase or select excerpts that reverse the user's
-meaning. Never assign review reports, or a directory containing them or the
-parent's scratch notes. Every follow-up is subject to the same restrictions.
+repository state is inaccessible. Quotes are verbatim, with qualifications and
+corrections preserved; use an empty list when none apply. Do not paraphrase or
+select excerpts that reverse the user's meaning. Never assign review reports, or
+a directory containing them or the parent's scratch notes. Every follow-up is
+subject to the same restrictions.
 
 ## Resolve findings and expose reports
 

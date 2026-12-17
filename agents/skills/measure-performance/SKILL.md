@@ -20,19 +20,19 @@ question, and say so when reporting.
 
 ## Match the measurement to the claim
 
-Choose the measurement boundary from the question being investigated. State
-what operation is timed, what work it completes, and what is excluded. Prefer
-the real execution path at that boundary: omitted coordination, preparation,
-or waiting can change which operation is actually the bottleneck.
+Choose the measurement boundary from the question being investigated. State what
+operation is timed, what work it completes, and what is excluded. Prefer the
+real execution path at that boundary: omitted coordination, preparation, or
+waiting can change which operation is actually the bottleneck.
 
 Keep useful work and execution conditions comparable across runs; reconcile
-differences before attributing a result to the change. Rates are comparable
-only when their units represent comparable work.
+differences before attributing a result to the change. Rates are comparable only
+when their units represent comparable work.
 
 Use narrower measurements to isolate causes. Their conclusions apply to the
 measured boundary: speeding up a component does not establish that its caller
-gets faster, because other work or resource contention may dominate. Measure
-the caller when making a claim about the caller's performance.
+gets faster, because other work or resource contention may dominate. Measure the
+caller when making a claim about the caller's performance.
 
 ## Work from profiles and hypotheses
 

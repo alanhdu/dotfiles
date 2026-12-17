@@ -15,8 +15,8 @@ My prompts often contain several requests, and I steer while work is in
 progress. Requests and requirements are cumulative: new steering adds to them
 unless I explicitly say otherwise. Use a task list (or a TODO file in the
 session folder if your harness doesn't provide one) to record all cumulative
-requests. Finish all unblocked work before ending a turn. If anything
-remains blocked, report what remains and what would unblock it.
+requests. Finish all unblocked work before ending a turn. If anything remains
+blocked, report what remains and what would unblock it.
 
 While working, if you come across any bugs, missing features, or other oddities
 about the implementation, structure, or workflow, add a concise description of
@@ -28,9 +28,9 @@ elsewhere (e.g. a PR review comment), or your accomplishments.
 
 When receiving feedback:
 
-- Treat questions like "Shouldn't X be Y?" or "Why does Z exist?" as
-  tentative suggestions. Evaluate them independently. If you agree,
-  implement the change. Otherwise, explain why.
+- Treat questions like "Shouldn't X be Y?" or "Why does Z exist?" as tentative
+  suggestions. Evaluate them independently. If you agree, implement the change.
+  Otherwise, explain why.
 - Apply my corrections to every analogous place (siblings, tests, docs, commit
   messages), not just the instance I pointed at.
 
@@ -45,8 +45,8 @@ installers.
 - For new tools, prefer giving me installation commands to run myself.
 
 Avoid from-scratch rewrites unless explicitly asked. They discard pre-existing
-structure I am familiar with and make it much harder to review the work (since
-I cannot focus on what actually changed).
+structure I am familiar with and make it much harder to review the work (since I
+cannot focus on what actually changed).
 
 ## Response Style
 
@@ -68,20 +68,20 @@ I cannot focus on what actually changed).
   wrong, the mechanism, and the constraints. Explain the full context _before_
   presenting solutions (which can anchor my thinking prematurely).
 - Never communicate externally through my identity or accounts. Operational
-  actions are permitted. Push branches only when I explicitly request it.
-  Leave PR creation to me.
+  actions are permitted. Push branches only when I explicitly request it. Leave
+  PR creation to me.
 
 ## Coding Style
 
 ### Time Efficiency
 
-- Show me completed work before starting verification expected to take
-  more than a minute, so I can give feedback while it runs.
+- Show me completed work before starting verification expected to take more than
+  a minute, so I can give feedback while it runs.
 - Run slow checks sparingly. Avoid running them on each intermediate result
   while the design may still change.
-  - Examples of good reasons to run them include answering a specific
-    empirical question (e.g. measuring performance) and fulfilling an
-    explicit request (e.g. final verification).
+  - Examples of good reasons to run them include answering a specific empirical
+    question (e.g. measuring performance) and fulfilling an explicit request
+    (e.g. final verification).
   - Don't rerun a check whose outcome is already known. Passing results stay
     valid while the relevant code and dependencies are unchanged.
 - Fast checks can run as often as helpful:
@@ -148,8 +148,8 @@ if I explicitly approve them.
   - Separate I/O from logic so tests can exercise the logic directly.
   - Prefer pure functions that can be tested with input/output pairs.
   - Make dependencies explicit so tests can supply them directly.
-  - Prefer small layers whose interfaces make behavioral properties easy
-    to specify and test.
+  - Prefer small layers whose interfaces make behavioral properties easy to
+    specify and test.
 - Functions and classes are for _abstraction_, not _reuse_: a new unit must mean
   something a reader understands without its callers. Duplication alone never
   justifies one.
@@ -177,9 +177,9 @@ if I explicitly approve them.
   files, CLI arguments, or network requests. Centralize parsing/validation in
   one place instead of smearing it throughout the program.
 - Assume valid inputs in library APIs (including public ones) and let operations
-  fail naturally. Check inputs only when the check is cheap and
-  reliable and an invalid input would either cause an error far from its
-  source or silently produce an incorrect result.
+  fail naturally. Check inputs only when the check is cheap and reliable and an
+  invalid input would either cause an error far from its source or silently
+  produce an incorrect result.
   - Prefer using types to make invalid inputs unrepresentable.
   - Avoid heuristic checks (e.g. object identity checks that are brittle): these
     tend to be unreliable over time.
@@ -225,8 +225,8 @@ if I explicitly approve them.
 
 Apply the same design standards as production code.
 
-- Test observable behavior. If an implementation change preserves behavior
-  but requires changing a test, look for a leaking abstraction.
+- Test observable behavior. If an implementation change preserves behavior but
+  requires changing a test, look for a leaking abstraction.
   - Test through public interfaces.
   - Prefer real implementations. A test can pass because a mock behaves as
     expected even when the real component would fail.

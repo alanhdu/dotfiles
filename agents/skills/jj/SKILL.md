@@ -23,9 +23,9 @@ template, or revset, check the installed version's `jj <command> --help` or
   reusing an obsolete one revives it as a divergent copy.
 - Workspaces share one graph. A rewrite rebases every descendant, including
   other workspaces' `@`. Before rewriting, check
-  `jj log --ignore-working-copy -r '(<revs>):: & working_copies()'`.
-  If another workspace's `@` appears, stack on top or ask; rewriting beneath it
-  can leave it stale and require reconciling unsnapshotted edits.
+  `jj log --ignore-working-copy -r '(<revs>):: & working_copies()'`. If another
+  workspace's `@` appears, stack on top or ask; rewriting beneath it can leave
+  it stale and require reconciling unsnapshotted edits.
 - Every operation is in `jj op log`. Recover with `jj undo` or `jj op restore`,
   not by hand or with `jj op undo`. Undo/redo across workspaces requires
   `--allow-cross-workspace`; inspect the operation before overriding this guard.
@@ -35,15 +35,15 @@ template, or revset, check the installed version's `jj <command> --help` or
 These are recurring mistakes in agent command history. Translate the intent,
 rather than substituting `jj` for `git`.
 
-| Git command or habit | jj equivalent |
-| --- | --- |
-| `git diff A B` | `jj diff --from A --to B`; don't mix `-r` with `--to`. |
+| Git command or habit                   | jj equivalent                                                                    |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `git diff A B`                         | `jj diff --from A --to B`; don't mix `-r` with `--to`.                           |
 | Compare two versions of a patch series | `jj interdiff --from A..B --to C..D` compares each series as one combined patch. |
-| `git show R:path` | `jj file show -r R path` for file contents. |
-| `git show R -- path` | `jj diff -r R path` for that revision's patch. |
-| `git grep pattern` | `rg pattern` on disk; `jj file search -r R --pattern pattern` in a revision. |
-| `R^` / `R~N` | `first_parent(R)` / `first_parent(R, N)`; `R-` selects all parents. |
-| `git diff --check` | No jj flag; use the repository's whitespace/lint checks. |
+| `git show R:path`                      | `jj file show -r R path` for file contents.                                      |
+| `git show R -- path`                   | `jj diff -r R path` for that revision's patch.                                   |
+| `git grep pattern`                     | `rg pattern` on disk; `jj file search -r R --pattern pattern` in a revision.     |
+| `R^` / `R~N`                           | `first_parent(R)` / `first_parent(R, N)`; `R-` selects all parents.              |
+| `git diff --check`                     | No jj flag; use the repository's whitespace/lint checks.                         |
 
 ## Other pitfalls
 

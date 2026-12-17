@@ -7,9 +7,9 @@
   concepts and coordination across the complete operation while preserving its
   required behavior.
 
-- **Abstractions must repay their cognitive cost.** Encapsulation and composition
-  justify that cost; reuse alone does not. Inline code → function → class →
-  protocol is a useful ladder, not a rigid ranking.
+- **Abstractions must repay their cognitive cost.** Encapsulation and
+  composition justify that cost; reuse alone does not. Inline code → function →
+  class → protocol is a useful ladder, not a rigid ranking.
   - YAGNI: two or three independent users reveal what an abstraction should be.
     Without them, a full abstraction is presumptively premature. Explicitly
     requested generality remains a requirement.
@@ -46,22 +46,20 @@ Include the evidence below in the report. Mark an item inapplicable only with a
 concrete reason.
 
 - [ ] **Elimination:** Describe the simplest direct algorithm for the required
-      behavior without using the implementation's abstraction names. Compare
-      the complete operation against it: which types, layers, modes, and
+      behavior without using the implementation's abstraction names. Compare the
+      complete operation against it: which types, layers, modes, and
       coordination steps can disappear?
 
 - [ ] **Abstractions:** Inventory every type, function, class, lifecycle step,
-      and layer introduced or substantially changed in scope. For each, give:
-      - Its location and responsibility.
-      - The simplest alternative that removes it, such as inlining or using
-        an existing construct.
-      - A verdict: remove, simplify, or retain.
-      - Concrete evidence from its implementation and callers supporting
-        that verdict. For retention, explain what the alternative makes
-        worse and why that matters to the requirements.
-      Do not justify an abstraction merely by describing what it does.
-      If a simpler alternative satisfies the requirements, report it as a
-      simplification finding.
+      and layer introduced or substantially changed in scope. For each, give: -
+      Its location and responsibility. - The simplest alternative that removes
+      it, such as inlining or using an existing construct. - A verdict: remove,
+      simplify, or retain. - Concrete evidence from its implementation and
+      callers supporting that verdict. For retention, explain what the
+      alternative makes worse and why that matters to the requirements. Do not
+      justify an abstraction merely by describing what it does. If a simpler
+      alternative satisfies the requirements, report it as a simplification
+      finding.
 
 - [ ] **False coupling:** Identify shared behavior and the callers inspected.
       Explain whether those callers should change together; report exceptions.
@@ -80,14 +78,15 @@ concrete reason.
       phases, or lifecycle. Explain whether each boundary reduces total
       complexity or merely relocates it.
 
-- [ ] **Requirements:** Assess every requested outcome, including simplicity
-      and performance. Explain unexpected implementation size through concrete
-      required behavior or removable machinery; line counts alone do not suffice.
+- [ ] **Requirements:** Assess every requested outcome, including simplicity and
+      performance. Explain unexpected implementation size through concrete
+      required behavior or removable machinery; line counts alone do not
+      suffice.
 
-- [ ] **Code Organization:** Assess module, package, and class boundaries.
-      Do they group related responsibilities coherently? Do dependencies follow
-      the intended layers? Do functions live in the right package?
+- [ ] **Code Organization:** Assess module, package, and class boundaries. Do
+      they group related responsibilities coherently? Do dependencies follow the
+      intended layers? Do functions live in the right package?
 
-Keep evidence compact, but preserve complete inventory coverage. Correctness
-and performance findings do not substitute for the simplification analysis.
-There is no finding quota.
+Keep evidence compact, but preserve complete inventory coverage. Correctness and
+performance findings do not substitute for the simplification analysis. There is
+no finding quota.

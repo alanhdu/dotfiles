@@ -21,8 +21,8 @@ concrete reason.
 - [ ] Long blocks (rule of thumb: over 15 lines) are broken up with one-line
       comments or blank lines so readers can follow the steps.
 - [ ] Single-use functions are inlined unless they mark an important abstraction
-      boundary (e.g. one independently checked in tests, or an operation that
-      is tricky to understand and can use a name); otherwise readers must jump
+      boundary (e.g. one independently checked in tests, or an operation that is
+      tricky to understand and can use a name); otherwise readers must jump
       around to follow one operation.
 - [ ] All parameters of every function/class compose. Setting a parameter does
       not magically cause other parameters to be ignored.

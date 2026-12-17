@@ -8,12 +8,12 @@ description:
 
 # Debrief
 
-Recommend durable improvements in three areas: the codebase, tooling, and
-agent instructions. Each draws on different evidence and is held to a
-different standard. Recommend changes only where the evidence supports
-a specific intervention. Use counterfactuals to compare the proposal with the
-current approach and simpler alternatives: what concretely changes, and does
-that difference matter for the intended outcome? No change is a valid conclusion.
+Recommend durable improvements in three areas: the codebase, tooling, and agent
+instructions. Each draws on different evidence and is held to a different
+standard. Recommend changes only where the evidence supports a specific
+intervention. Use counterfactuals to compare the proposal with the current
+approach and simpler alternatives: what concretely changes, and does that
+difference matter for the intended outcome? No change is a valid conclusion.
 
 ## 1. Collect Evidence
 
@@ -27,11 +27,11 @@ Set `$python` to a Python 3.11+ interpreter with Pydantic 2. Resolve a stack
 that has since disappeared with `--at-op OP`.
 
 Read the full transcript in order and the review commits before drafting the
-debrief. Read long files in consecutive chunks. Use separate tool responses
-for chunks when the tool has an aggregate output cap. Tool ranges like `file1:96–128`
-point to calls or command records in the original JSONL files listed at the top.
-To read one record and follow its tool call to the response, pass the JSONL
-paths in file legend order.
+debrief. Read long files in consecutive chunks. Use separate tool responses for
+chunks when the tool has an aggregate output cap. Tool ranges like
+`file1:96–128` point to calls or command records in the original JSONL files
+listed at the top. To read one record and follow its tool call to the response,
+pass the JSONL paths in file legend order.
 
 ```sh
 $python <skill-dir>/read_transcript_record.py file1:96 SESSION.jsonl [CONTINUATION.jsonl...] --follow
@@ -53,8 +53,8 @@ Follow the template:
 ```markdown
 # Session Audit
 
-- Report every substantial pattern with its evidence, cause, and disposition.
-  Do not substitute a link to the report or a status question for it.
+- Report every substantial pattern with its evidence, cause, and disposition. Do
+  not substitute a link to the report or a status question for it.
 
 # Recommendations
 
@@ -69,8 +69,8 @@ For each codebase recommendation, provide
 
 For each tooling recommendation, provide:
 
-**Problem**: <The recurring work and/or failure and its mechanism>
-**Change**: <Name the specific too to modify or a specific proposed CLI / API for the tool>
+**Problem**: <The recurring work and/or failure and its mechanism> **Change**:
+<Name the specific too to modify or a specific proposed CLI / API for the tool>
 **Replaces:** <Show the actual manual steps or decisions it automates.
 Explain why existing tools or a better invocation do not already suffice.>
 
@@ -78,6 +78,8 @@ Explain why existing tools or a better invocation do not already suffice.>
 
 For each harness instruction, provide:
 
-**Kind**: <MISSING, AMBIGUOUS, INCORRECT, or CONTRADICTORY>
-**Problem**: <What the agent believed, why, and which instruction produced or failed to resolve that interpretation.>>
-**Change**: <Provide an exact diff against the existing contents>
+**Kind**: <MISSING, AMBIGUOUS, INCORRECT, or CONTRADICTORY> **Problem**: <What
+the agent believed, why, and which instruction produced or failed to resolve
+that interpretation.>> **Change**:
+<Provide an exact diff against the existing contents>
+```

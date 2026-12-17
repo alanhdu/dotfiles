@@ -2,8 +2,8 @@
 name: jj-workspace
 description:
   Make a code change in an isolated, temporary jj workspace and hand back a
-  bookmark without editing the user's working-copy files. Use when the user wants
-  edits made off to the side in a jj repository.
+  bookmark without editing the user's working-copy files. Use when the user
+  wants edits made off to the side in a jj repository.
 ---
 
 # Isolated jj workspace workflow
@@ -31,10 +31,12 @@ visible from every workspace; keep file edits in the temporary workspace.
    ```
 
    By default, jj starts at the closest immutable ancestors of the current
-   working copy (configurable with `revsets.workspace-add`). Pass
-   `-r '<base>'` when a specific base was requested or to continue a stack.
-   Use `--colocate` instead when Git metadata is needed (Git 2.42+).
-3. Work inside it, following the repository's setup and verification instructions.
+   working copy (configurable with `revsets.workspace-add`). Pass `-r '<base>'`
+   when a specific base was requested or to continue a stack. Use `--colocate`
+   instead when Git metadata is needed (Git 2.42+).
+
+3. Work inside it, following the repository's setup and verification
+   instructions.
 4. Describe the change and confirm with `jj status` that only intended files
    changed.
 5. Set the requested bookmark to the intended commit and verify its target;
@@ -46,9 +48,9 @@ visible from every workspace; keep file edits in the temporary workspace.
 
 ## Dependencies and baseline comparisons
 
-In a colocated jj workspace, Git HEAD is @-, so Git-based builds see a
-nonempty @ as dirty changes to its parent. To build @, run `jj new`
-first: the files stay the same, but Git HEAD now identifies that revision.
+In a colocated jj workspace, Git HEAD is @-, so Git-based builds see a nonempty
+@ as dirty changes to its parent. To build @, run `jj new` first: the files stay
+the same, but Git HEAD now identifies that revision.
 
 Ignored dependencies and generated environments are normally absent from a new
 workspace. Reuse an existing environment only when the repository documents that

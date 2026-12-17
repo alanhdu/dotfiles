@@ -58,7 +58,7 @@ uncertainty.
 End each report with a coverage list: every assigned file or commit, marked as
 read in full, partly read (say what was skipped and why), or not reviewed. The
 parent checks it against the assignment. Also identify unreviewed dimensions or
-intermediate states and any evidence needed from execution. Say explicitly when a lens is clean. For
-`tests`, separately appraise plausible missed bugs and suite simplification,
-even when either appraisal is clean. The parent will save and show your original
-report alongside its own dispositions.
+intermediate states and any evidence needed from execution. Say explicitly when
+a lens is clean. For `tests`, separately appraise plausible missed bugs and
+suite simplification, even when either appraisal is clean. The parent will save
+and show your original report alongside its own dispositions.
