@@ -21,7 +21,6 @@ Save the transcript and review commits in the task's scratch directory.
 
 ```sh
 $python <skill-dir>/summarize_transcript.py <codex|claude> SESSION.jsonl [CONTINUATION.jsonl...] > "$task_dir/transcript.md"
-$python <skill-dir>/find_review_commits.py '<stack revset>' > "$task_dir/reviews.md"   # in the jj repo
 ```
 
 Set `$python` to a Python 3.11+ interpreter with Pydantic 2. Resolve a stack
